@@ -1,4 +1,4 @@
-.PHONY: check check-schema check-dotnet check-docs check-workflows demo-mcp
+.PHONY: check check-schema check-dotnet check-docs check-workflows demo-mcp preview planning-lab
 
 check: check-schema check-docs check-dotnet
 
@@ -16,3 +16,9 @@ check-workflows:
 
 demo-mcp:
 	sh scripts/demo-mcp.sh
+
+preview:
+	@sh scripts/preview-schedule.sh "$(or $(SCHEDULE),fixtures/labor-materials.json)"
+
+planning-lab:
+	@sh scripts/planning-lab.sh

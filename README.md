@@ -51,6 +51,8 @@ The agreed direction is to install Microsoft Project on the Windows machine and 
 - [Versioned schedule contract, units and examples](docs/SCHEDULE-CONTRACT.md)
 - [Conversation guidance, review steps and realistic fixtures](docs/CONVERSATION-GUIDE.md)
 - [Local-only MCP connector and runnable demo](docs/LOCAL-MCP.md)
+- [Local HTML schedule review preview](docs/SCHEDULE-PREVIEW.md)
+- [Editable local Planning Lab, dependency diagram and simulated worker](docs/PLANNING-LAB.md)
 - [Continuous integration and merge checks](docs/CI.md)
 
 The reference library covers Project's automation API, WBS and task hierarchy, scheduling, labor and materials, MCP, and ChatGPT integration. Source URLs and retrieval timestamps are included in each snapshot.
@@ -65,4 +67,9 @@ The reference library covers Project's automation API, WBS and task hierarchy, s
 
 ## Current status
 
-The architecture, schedule schema/examples, C# validator and local-only MCP connector are available. Run `make demo-mcp` for a real local MCP validation/artifact round-trip, or `make check` for schema and .NET tests (Python test requirements and Docker required for checks). A standalone native-MPP feasibility probe builds and passes its non-Windows guard; live Windows/Project and ChatGPT acceptance remain pending. The full application is not implemented.
+The architecture, schedule schema/examples, C# validator and local-only MCP connector are available. Run `make demo-mcp` for a real local MCP validation/artifact round-trip, or `make check` for schema and .NET tests (Python test requirements and Docker required for checks). Use `make -s preview > preview.html` for a local HTML review of the default fixture's hierarchy, dependencies, assignment cost estimates and assumptions; see the [preview guide](docs/SCHEDULE-PREVIEW.md) for other inputs and limitations. A standalone native-MPP feasibility probe builds and passes its non-Windows guard; live Windows/Project and ChatGPT acceptance remain pending. The full application is not implemented.
+
+Run `make planning-lab` for the local, access-code-protected editor with JSON
+import/export, validation/checklist, dependency topology and a serialized fake
+worker. See the [Planning Lab guide](docs/PLANNING-LAB.md). It does not calculate
+Project dates, connect to ChatGPT or generate native `.mpp` files.
