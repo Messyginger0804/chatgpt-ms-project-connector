@@ -47,6 +47,9 @@ The agreed direction is to install Microsoft Project on the Windows machine and 
 - [Download report with links to 55 saved reference pages](docs/reference/download-report.md)
 - [Mega goal, delivery stages, and completion criteria](docs/DELIVERY-PLAN.md)
 - [Master kickoff and bounded agent work prompts](docs/AGENT-PROMPTS.md)
+- [Standalone Windows native-MPP feasibility probe](probes/NativeMpp/README.md)
+- [Versioned schedule contract, units and examples](docs/SCHEDULE-CONTRACT.md)
+- [Conversation guidance, review steps and realistic fixtures](docs/CONVERSATION-GUIDE.md)
 - [Continuous integration and merge checks](docs/CI.md)
 
 The reference library covers Project's automation API, WBS and task hierarchy, scheduling, labor and materials, MCP, and ChatGPT integration. Source URLs and retrieval timestamps are included in each snapshot.
@@ -61,4 +64,4 @@ The reference library covers Project's automation API, WBS and task hierarchy, s
 
 ## Current status
 
-Documentation and a proposed staged delivery plan are available for review. Application implementation and live Windows/ChatGPT validation have not started.
+The architecture, schedule schema/examples and platform-independent C# validator are available. Run `make check` for schema and .NET tests (Python test requirements and Docker required for local checks). A standalone native-MPP feasibility probe builds and passes its non-Windows guard; live Windows/Project and ChatGPT acceptance remain pending. The full application is not implemented.

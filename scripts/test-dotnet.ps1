@@ -27,12 +27,21 @@ try {
         dotnet build probes/NativeMpp/NativeMpp.csproj -c Release --nologo -p:ContinuousIntegrationBuild=true
     }
     if ((-not $IsWindows) -and (Test-Path probes/NativeMpp/NativeMpp.csproj)) {
-        $PSNativeCommandUseErrorActionPreference = $false
+        # Capture the expected refusal without setting PowerShell's native
+        # LASTEXITCODE, which GitHub's shell wrapper uses as the whole job exit.
+        $start = [Diagnostics.ProcessStartInfo]::new('dotnet')
+        $start.UseShellExecute = $false
+        $start.ArgumentList.Add((Join-Path $root 'probes/NativeMpp/bin/Release/net10.0/NativeMpp.dll'))
+        $start.ArgumentList.Add('--interactive')
+        $probe = [Diagnostics.Process]::Start($start)
         try {
-            dotnet probes/NativeMpp/bin/Release/net10.0/NativeMpp.dll --interactive
-            $guardExit = $LASTEXITCODE
+            if (-not $probe.WaitForExit(15000)) {
+                $probe.Kill()
+                throw 'The owned non-Windows guard probe exceeded 15 seconds.'
+            }
+            $guardExit = $probe.ExitCode
         }
-        finally { $PSNativeCommandUseErrorActionPreference = $true }
+        finally { $probe.Dispose() }
         if ($guardExit -ne 2) { throw "Non-Windows probe guard returned $guardExit instead of 2." }
     }
     # This also works on Windows without Project: the connector never calls COM.
