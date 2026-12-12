@@ -1,0 +1,320 @@
+# project-resource
+
+Source: https://learn.microsoft.com/en-us/office/vba/api/project.resource
+
+Resolved URL: https://learn.microsoft.com/en-us/office/vba/api/project.resource
+
+Retrieved (UTC): 2026-12-12T01:15:49.839339+00:00
+
+Local reading snapshot; consult the source for authoritative formatting and updates.
+
+---
+
+---
+title: Resource object (Project) | Microsoft Learn
+description: Project VBA reference
+canonicalUrl: https://learn.microsoft.com/en-us/office/vba/api/project.resource
+updated_at: 2024-01-24T18:50:00.0000000Z
+platformId: b24828b1-fc86-6b2c-49f4-0f7e04156456
+---
+
+# Resource object (Project)
+
+Represents a resource. The **Resource** object is a member of the **[Resources](project.resources%28object%29)** collection. **Using the Resource Object** Use **Resources** (*index*), where *index* is the resource index number or resource name, to return a single **Resource** object. The following example lists the names of all resources in the active project. **Using the Resources Collection** Use the **[Resources](project.project.resources)** property to return a **Resources** collection. The following example generates the same list as the previous example, but does so by setting an object reference to `ActiveProject.Resources`and then by using `R` where `ActiveProject.Resources` is used. Use the **[Add](project.resources.add)** method to add a **Resource** object to the **Resources** collection. The following example adds a new resource named Matilda to the active project.
+
+## Methods
+
+| Name |
+| --- |
+| [AppendNotes](project.resource.appendnotes) |
+| [Delete](project.resource.delete) |
+| [EnterpriseTeamMember](project.resource.enterpriseteammember) |
+| [GetField](project.resource.getfield) |
+| [Level](project.resource.level) |
+| [SetField](project.resource.setfield) |
+| [TimeScaleData](project.resource.timescaledata) |
+
+## Properties
+
+| Name |
+| --- |
+| [AccrueAt](project.resource.accrueat) |
+| [ActualCost](project.resource.actualcost) |
+| [ActualOvertimeCost](project.resource.actualovertimecost) |
+| [ActualOvertimeWork](project.resource.actualovertimework) |
+| [ActualWork](project.resource.actualwork) |
+| [ACWP](project.resource.acwp) |
+| [Application](project.resource.application) |
+| [Assignments](project.resource.assignments) |
+| [Availabilities](project.resource.availabilities) |
+| [AvailableFrom](project.resource.availablefrom) |
+| [AvailableTo](project.resource.availableto) |
+| [BaseCalendar](project.resource.basecalendar) |
+| [Baseline10BudgetCost](project.resource.baseline10budgetcost) |
+| [Baseline10BudgetWork](project.resource.baseline10budgetwork) |
+| [Baseline10Cost](project.resource.baseline10cost) |
+| [Baseline10Work](project.resource.baseline10work) |
+| [Baseline1BudgetCost](project.resource.baseline1budgetcost) |
+| [Baseline1BudgetWork](project.resource.baseline1budgetwork) |
+| [Baseline1Cost](project.resource.baseline1cost) |
+| [Baseline1Work](project.resource.baseline1work) |
+| [Baseline2BudgetCost](project.resource.baseline2budgetcost) |
+| [Baseline2BudgetWork](project.resource.baseline2budgetwork) |
+| [Baseline2Cost](project.resource.baseline2cost) |
+| [Baseline2Work](project.resource.baseline2work) |
+| [Baseline3BudgetCost](project.resource.baseline3budgetcost) |
+| [Baseline3BudgetWork](project.resource.baseline3budgetwork) |
+| [Baseline3Cost](project.resource.baseline3cost) |
+| [Baseline3Work](project.resource.baseline3work) |
+| [Baseline4BudgetCost](project.resource.baseline4budgetcost) |
+| [Baseline4BudgetWork](project.resource.baseline4budgetwork) |
+| [Baseline4Cost](project.resource.baseline4cost) |
+| [Baseline4Work](project.resource.baseline4work) |
+| [Baseline5BudgetCost](project.resource.baseline5budgetcost) |
+| [Baseline5BudgetWork](project.resource.baseline5budgetwork) |
+| [Baseline5Cost](project.resource.baseline5cost) |
+| [Baseline5Work](project.resource.baseline5work) |
+| [Baseline6BudgetCost](project.resource.baseline6budgetcost) |
+| [Baseline6BudgetWork](project.resource.baseline6budgetwork) |
+| [Baseline6Cost](project.resource.baseline6cost) |
+| [Baseline6Work](project.resource.baseline6work) |
+| [Baseline7BudgetCost](project.resource.baseline7budgetcost) |
+| [Baseline7BudgetWork](project.resource.baseline7budgetwork) |
+| [Baseline7Cost](project.resource.baseline7cost) |
+| [Baseline7Work](project.resource.baseline7work) |
+| [Baseline8BudgetCost](project.resource.baseline8budgetcost) |
+| [Baseline8BudgetWork](project.resource.baseline8budgetwork) |
+| [Baseline8Cost](project.resource.baseline8cost) |
+| [Baseline8Work](project.resource.baseline8work) |
+| [Baseline9BudgetCost](project.resource.baseline9budgetcost) |
+| [Baseline9BudgetWork](project.resource.baseline9budgetwork) |
+| [Baseline9Cost](project.resource.baseline9cost) |
+| [Baseline9Work](project.resource.baseline9work) |
+| [BaselineBudgetCost](project.resource.baselinebudgetcost) |
+| [BaselineBudgetWork](project.resource.baselinebudgetwork) |
+| [BaselineCost](project.resource.baselinecost) |
+| [BaselineWork](project.resource.baselinework) |
+| [BCWP](project.resource.bcwp) |
+| [BCWS](project.resource.bcws) |
+| [BookingType](project.resource.bookingtype) |
+| [Budget](project.resource.budget) |
+| [BudgetCost](project.resource.budgetcost) |
+| [BudgetWork](project.resource.budgetwork) |
+| [Calendar](project.resource.calendar) |
+| [CalendarGuid](project.resource.calendarguid) |
+| [CanLevel](project.resource.canlevel) |
+| [Code](project.resource.code) |
+| [Compliant](project.resource.compliant) |
+| [Confirmed](project.resource.confirmed) |
+| [Cost](project.resource.cost) |
+| [Cost1](project.resource.cost1) |
+| [Cost10](project.resource.cost10) |
+| [Cost2](project.resource.cost2) |
+| [Cost3](project.resource.cost3) |
+| [Cost4](project.resource.cost4) |
+| [Cost5](project.resource.cost5) |
+| [Cost6](project.resource.cost6) |
+| [Cost7](project.resource.cost7) |
+| [Cost8](project.resource.cost8) |
+| [Cost9](project.resource.cost9) |
+| [CostCenter](project.resource.costcenter) |
+| [CostPerUse](project.resource.costperuse) |
+| [CostRateTables](project.resource.costratetables) |
+| [CostVariance](project.resource.costvariance) |
+| [Created](project.resource.created) |
+| [CV](project.resource.cv) |
+| [Date1](project.resource.date1) |
+| [Date10](project.resource.date10) |
+| [Date2](project.resource.date2) |
+| [Date3](project.resource.date3) |
+| [Date4](project.resource.date4) |
+| [Date5](project.resource.date5) |
+| [Date6](project.resource.date6) |
+| [Date7](project.resource.date7) |
+| [Date8](project.resource.date8) |
+| [Date9](project.resource.date9) |
+| [DefaultAssignmentOwner](project.resource.defaultassignmentowner) |
+| [Duration1](project.resource.duration1) |
+| [Duration10](project.resource.duration10) |
+| [Duration2](project.resource.duration2) |
+| [Duration3](project.resource.duration3) |
+| [Duration4](project.resource.duration4) |
+| [Duration5](project.resource.duration5) |
+| [Duration6](project.resource.duration6) |
+| [Duration7](project.resource.duration7) |
+| [Duration8](project.resource.duration8) |
+| [Duration9](project.resource.duration9) |
+| [EMailAddress](project.resource.emailaddress) |
+| [EngagementCommittedFinish](project.resource.engagementcommittedfinish) |
+| [EngagementCommittedMaxUnits](project.resource.engagementcommittedmaxunits) |
+| [EngagementCommittedStart](project.resource.engagementcommittedstart) |
+| [EngagementCommittedWork](project.resource.engagementcommittedwork) |
+| [EngagementDraftFinish](project.resource.engagementdraftfinish) |
+| [EngagementDraftMaxUnits](project.resource.engagementdraftmaxunits) |
+| [EngagementDraftStart](project.resource.engagementdraftstart) |
+| [EngagementDraftWork](project.resource.engagementdraftwork) |
+| [EngagementProposedFinish](project.resource.engagementproposedfinish) |
+| [EngagementProposedMaxUnits](project.resource.engagementproposedmaxunits) |
+| [EngagementProposedStart](project.resource.engagementproposedstart) |
+| [EngagementProposedWork](project.resource.engagementproposedwork) |
+| [Enterprise](project.resource.enterprise) |
+| [EnterpriseBaseCalendar](project.resource.enterprisebasecalendar) |
+| [EnterpriseCheckedOutBy](project.resource.enterprisecheckedoutby) |
+| [EnterpriseGeneric](project.resource.enterprisegeneric) |
+| [EnterpriseInactive](project.resource.enterpriseinactive) |
+| [EnterpriseIsCheckedOut](project.resource.enterpriseischeckedout) |
+| [EnterpriseLastModifiedDate](project.resource.enterpriselastmodifieddate) |
+| [EnterpriseNameUsed](project.resource.enterprisenameused) |
+| [EnterpriseRequiredValues](project.resource.enterpriserequiredvalues) |
+| [EnterpriseUniqueID](project.resource.enterpriseuniqueid) |
+| [ErrorMessage](project.resource.errormessage) |
+| [Finish1](project.resource.finish1) |
+| [Finish10](project.resource.finish10) |
+| [Finish2](project.resource.finish2) |
+| [Finish3](project.resource.finish3) |
+| [Finish4](project.resource.finish4) |
+| [Finish5](project.resource.finish5) |
+| [Finish6](project.resource.finish6) |
+| [Finish7](project.resource.finish7) |
+| [Finish8](project.resource.finish8) |
+| [Finish9](project.resource.finish9) |
+| [Flag1](project.resource.flag1) |
+| [Flag10](project.resource.flag10) |
+| [Flag11](project.resource.flag11) |
+| [Flag12](project.resource.flag12) |
+| [Flag13](project.resource.flag13) |
+| [Flag14](project.resource.flag14) |
+| [Flag15](project.resource.flag15) |
+| [Flag16](project.resource.flag16) |
+| [Flag17](project.resource.flag17) |
+| [Flag18](project.resource.flag18) |
+| [Flag19](project.resource.flag19) |
+| [Flag2](project.resource.flag2) |
+| [Flag20](project.resource.flag20) |
+| [Flag3](project.resource.flag3) |
+| [Flag4](project.resource.flag4) |
+| [Flag5](project.resource.flag5) |
+| [Flag6](project.resource.flag6) |
+| [Flag7](project.resource.flag7) |
+| [Flag8](project.resource.flag8) |
+| [Flag9](project.resource.flag9) |
+| [Group](project.resource.group) |
+| [GroupBySummary](project.resource.groupbysummary) |
+| [Guid](project.resource.guid) |
+| [Hyperlink](project.resource.hyperlink) |
+| [HyperlinkAddress](project.resource.hyperlinkaddress) |
+| [HyperlinkHREF](project.resource.hyperlinkhref) |
+| [HyperlinkScreenTip](project.resource.hyperlinkscreentip) |
+| [HyperlinkSubAddress](project.resource.hyperlinksubaddress) |
+| [ID](project.resource.id) |
+| [Import](project.resource.import) |
+| [Index](project.resource.index) |
+| [Initials](project.resource.initials) |
+| [IsLocked](project.resource.islocked) |
+| [IsTeam](project.resource.isteam) |
+| [LinkedFields](project.resource.linkedfields) |
+| [MaterialLabel](project.resource.materiallabel) |
+| [MaxUnits](project.resource.maxunits) |
+| [Name](project.resource.name) |
+| [Notes](project.resource.notes) |
+| [Number1](project.resource.number1) |
+| [Number10](project.resource.number10) |
+| [Number11](project.resource.number11) |
+| [Number12](project.resource.number12) |
+| [Number13](project.resource.number13) |
+| [Number14](project.resource.number14) |
+| [Number15](project.resource.number15) |
+| [Number16](project.resource.number16) |
+| [Number17](project.resource.number17) |
+| [Number18](project.resource.number18) |
+| [Number19](project.resource.number19) |
+| [Number2](project.resource.number2) |
+| [Number20](project.resource.number20) |
+| [Number3](project.resource.number3) |
+| [Number4](project.resource.number4) |
+| [Number5](project.resource.number5) |
+| [Number6](project.resource.number6) |
+| [Number7](project.resource.number7) |
+| [Number8](project.resource.number8) |
+| [Number9](project.resource.number9) |
+| [Objects](project.resource.objects) |
+| [OutlineCode1](project.resource.outlinecode1) |
+| [OutlineCode10](project.resource.outlinecode10) |
+| [OutlineCode2](project.resource.outlinecode2) |
+| [OutlineCode3](project.resource.outlinecode3) |
+| [OutlineCode4](project.resource.outlinecode4) |
+| [OutlineCode5](project.resource.outlinecode5) |
+| [OutlineCode6](project.resource.outlinecode6) |
+| [OutlineCode7](project.resource.outlinecode7) |
+| [OutlineCode8](project.resource.outlinecode8) |
+| [OutlineCode9](project.resource.outlinecode9) |
+| [Overallocated](project.resource.overallocated) |
+| [OvertimeCost](project.resource.overtimecost) |
+| [OvertimeRate](project.resource.overtimerate) |
+| [OvertimeWork](project.resource.overtimework) |
+| [Parent](project.resource.parent) |
+| [PayRates](project.resource.payrates) |
+| [PeakUnits](project.resource.peakunits) |
+| [PercentWorkComplete](project.resource.percentworkcomplete) |
+| [Phonetics](project.resource.phonetics) |
+| [Project](project.resource.project) |
+| [RegularWork](project.resource.regularwork) |
+| [RemainingCost](project.resource.remainingcost) |
+| [RemainingOvertimeCost](project.resource.remainingovertimecost) |
+| [RemainingOvertimeWork](project.resource.remainingovertimework) |
+| [RemainingWork](project.resource.remainingwork) |
+| [ResponsePending](project.resource.responsepending) |
+| [StandardRate](project.resource.standardrate) |
+| [Start1](project.resource.start1) |
+| [Start10](project.resource.start10) |
+| [Start2](project.resource.start2) |
+| [Start3](project.resource.start3) |
+| [Start4](project.resource.start4) |
+| [Start5](project.resource.start5) |
+| [Start6](project.resource.start6) |
+| [Start7](project.resource.start7) |
+| [Start8](project.resource.start8) |
+| [Start9](project.resource.start9) |
+| [SV](project.resource.sv) |
+| [TeamStatusPending](project.resource.teamstatuspending) |
+| [Text1](project.resource.text1) |
+| [Text10](project.resource.text10) |
+| [Text11](project.resource.text11) |
+| [Text12](project.resource.text12) |
+| [Text13](project.resource.text13) |
+| [Text14](project.resource.text14) |
+| [Text15](project.resource.text15) |
+| [Text16](project.resource.text16) |
+| [Text17](project.resource.text17) |
+| [Text18](project.resource.text18) |
+| [Text19](project.resource.text19) |
+| [Text2](project.resource.text2) |
+| [Text20](project.resource.text20) |
+| [Text21](project.resource.text21) |
+| [Text22](project.resource.text22) |
+| [Text23](project.resource.text23) |
+| [Text24](project.resource.text24) |
+| [Text25](project.resource.text25) |
+| [Text26](project.resource.text26) |
+| [Text27](project.resource.text27) |
+| [Text28](project.resource.text28) |
+| [Text29](project.resource.text29) |
+| [Text3](project.resource.text3) |
+| [Text30](project.resource.text30) |
+| [Text4](project.resource.text4) |
+| [Text5](project.resource.text5) |
+| [Text6](project.resource.text6) |
+| [Text7](project.resource.text7) |
+| [Text8](project.resource.text8) |
+| [Text9](project.resource.text9) |
+| [Type](project.resource.type) |
+| [UniqueID](project.resource.uniqueid) |
+| [UpdateNeeded](project.resource.updateneeded) |
+| [VAC](project.resource.vac) |
+| [WindowsUserAccount](project.resource.windowsuseraccount) |
+| [Work](project.resource.work) |
+| [WorkVariance](project.resource.workvariance) |
+
+### Support and feedback
+
+Have questions or feedback about Office VBA or this documentation? Please see [Office VBA support and feedback](../articles/feedback-support) for guidance about the ways you can receive support and provide feedback.
