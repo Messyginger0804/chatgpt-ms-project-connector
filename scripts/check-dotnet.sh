@@ -12,7 +12,7 @@ docker run --rm --name "diltz-validation-check-$$" \
         cp -R "/source/$directory" /work/
       fi
     done
-    pwsh -NoProfile -File /work/scripts/test-dotnet.ps1
+    pwsh -NoProfile -Command ". /work/scripts/test-dotnet.ps1; if (Test-Path -LiteralPath variable:\LASTEXITCODE) { exit \$LASTEXITCODE }"
     if ! test -f /work/src/ScheduleValidation/bin/Release/net10.0/ScheduleValidation.dll; then
       printf "Validator CLI checks NOT RUN: component is not present in this revision.\n"
       exit 0

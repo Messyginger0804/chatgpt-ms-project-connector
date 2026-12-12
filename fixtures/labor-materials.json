@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0",
+  "name": "Ten labor hours plus materials",
+  "startDate": "2027-01-04",
+  "calendarId": "standard",
+  "currency": {"code": "USD", "decimalPlaces": 2},
+  "calendars": [{
+    "id": "standard", "name": "Weekdays 09:00–17:00",
+    "minutesPerDay": 480, "minutesPerWeek": 2400,
+    "week": [
+      {"day": 1, "intervals": [[540, 1020]]},
+      {"day": 2, "intervals": [[540, 1020]]},
+      {"day": 3, "intervals": [[540, 1020]]},
+      {"day": 4, "intervals": [[540, 1020]]},
+      {"day": 5, "intervals": [[540, 1020]]},
+      {"day": 6, "intervals": []},
+      {"day": 7, "intervals": []}
+    ],
+    "exceptions": []
+  }],
+  "tasks": [
+    {"id": "installation", "name": "Installation", "kind": "summary", "parentId": null, "calendarId": "standard"},
+    {"id": "install", "name": "Install", "kind": "task", "parentId": "installation", "calendarId": "standard",
+      "duration": {"value": "10", "unit": "hours"}, "taskType": "fixedWork", "effortDriven": true},
+    {"id": "complete", "name": "Complete", "kind": "milestone", "parentId": "installation", "calendarId": "standard"}
+  ],
+  "dependencies": [{"from": "install", "to": "complete", "type": "FS", "lagMinutes": 0}],
+  "resources": [
+    {"id": "jeremy", "name": "Jeremy Ashley", "kind": "work", "calendarId": "standard", "hourlyRate": "50.00"},
+    {"id": "panels", "name": "Panel", "kind": "material", "unitLabel": "panel", "unitRate": "25.00"}
+  ],
+  "assignments": [
+    {"taskId": "install", "resourceId": "jeremy", "kind": "work", "workHours": "10", "units": "1"},
+    {"taskId": "install", "resourceId": "panels", "kind": "material", "quantity": "3"}
+  ],
+  "assumptions": ["Synthetic material example: 3 panels at USD 25.00 each; weekdays 09:00–17:00. User must review before generation."]
+}

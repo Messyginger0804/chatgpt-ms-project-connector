@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "name": "Basic delivery",
+  "startDate": "2027-01-04",
+  "calendarId": "standard",
+  "currency": {"code": "USD", "decimalPlaces": 2},
+  "calendars": [{
+    "id": "standard", "name": "Weekdays 09:00–17:00",
+    "minutesPerDay": 480, "minutesPerWeek": 2400,
+    "week": [
+      {"day": 1, "intervals": [[540, 1020]]},
+      {"day": 2, "intervals": [[540, 1020]]},
+      {"day": 3, "intervals": [[540, 1020]]},
+      {"day": 4, "intervals": [[540, 1020]]},
+      {"day": 5, "intervals": [[540, 1020]]},
+      {"day": 6, "intervals": []},
+      {"day": 7, "intervals": []}
+    ],
+    "exceptions": []
+  }],
+  "tasks": [
+    {"id": "delivery", "name": "Delivery", "kind": "summary", "parentId": null, "calendarId": "standard", "wbsCode": "1"},
+    {"id": "prepare", "name": "Prepare", "kind": "task", "parentId": "delivery", "calendarId": "standard", "wbsCode": "1.1",
+      "duration": {"value": "1", "unit": "days"}, "taskType": "fixedUnits", "effortDriven": false},
+    {"id": "done", "name": "Ready", "kind": "milestone", "parentId": "delivery", "calendarId": "standard", "wbsCode": "1.2"}
+  ],
+  "dependencies": [{"from": "prepare", "to": "done", "type": "FS", "lagMinutes": 0}],
+  "resources": [],
+  "assignments": [],
+  "assumptions": ["Synthetic fixture: weekdays 09:00–17:00; USD; no holidays. Not client-confirmed requirements."]
+}

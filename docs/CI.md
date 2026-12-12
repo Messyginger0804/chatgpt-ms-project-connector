@@ -28,6 +28,9 @@ No missing-dependency cache configuration is used during this bootstrap.
 The common `scripts/test-dotnet.ps1` runner discovers all present test projects.
 It builds the probe when present but never runs it on Windows:
 hosted Windows runners are not the client's interactive Project installation.
+On Linux it checks the expected refusal in an owned subprocess, so that exit 2
+does not become the final exit code of GitHub's PowerShell wrapper. Local checks
+also emulate that wrapper's exit-code handling rather than relying on `-File`.
 The optional local MCP demo depends only on whether the component is present
 in a revision, allowing the core and connector to land as separate PRs.
 
