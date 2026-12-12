@@ -131,8 +131,9 @@ internal static class PreviewBranding
         })();
         """;
 
-    // HTML parsing normalizes CRLF before checking script hashes.
-    internal static string Script { get; } = RawScript.ReplaceLineEndings("\n");
+    // Browsers normalize CRLF in inline script text before checking a CSP hash.
+    // Emit and hash the same LF-normalized text regardless of source checkout.
+    internal static readonly string Script = RawScript.ReplaceLineEndings("\n");
 
     internal static string ScriptHash =>
         Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(Script)));

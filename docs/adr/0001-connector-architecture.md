@@ -4,6 +4,15 @@ status: accepted
 
 # Separate the MCP gateway from interactive Project automation
 
+> **Historical context (2026-12):** [ADR 0002](0002-file-based-first-delivery.md)
+> records the owner-directed decision to deliver the first real output through a
+> file-based personal-computer workflow (ChatGPT schedule JSON → local Windows
+> converter → saved `.mpp`). That converter-first ordering supersedes the
+> MCP-first sequencing proposed here; the gateway/worker/delivery boundaries and
+> safety rules below remain useful guidance for the later optional MCP
+> connection. This document is kept as written: its unverified prerequisites and
+> referenced issues are neither waived nor closed by ADR 0002.
+
 G0.1 / #14 under epic #1. The owner approved this architecture in the goal
 execution conversation by replying “approve”. This accepts the design, not
 live feasibility, licensing clearance, service exposure or deployment.

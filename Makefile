@@ -1,4 +1,4 @@
-.PHONY: check check-schema check-dotnet check-docs check-workflows demo-mcp preview planning-lab
+.PHONY: check check-schema check-dotnet check-docs check-workflows check-quality check-browser demo-mcp preview planning-lab
 
 check: check-schema check-docs check-dotnet
 
@@ -22,3 +22,9 @@ preview:
 
 planning-lab:
 	@sh scripts/planning-lab.sh
+
+check-quality:
+	sh scripts/check-quality.sh
+
+check-browser:
+	npm run test:browser

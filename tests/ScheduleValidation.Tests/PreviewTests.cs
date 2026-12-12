@@ -100,7 +100,6 @@ public sealed class PreviewTests
         var html = Render(input);
         var script = Regex.Match(html, "<script>([\\s\\S]*?)</script>").Groups[1].Value;
         Assert.NotEmpty(script);
-        Assert.DoesNotContain("\r", script);
         var hash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(script)));
         Assert.Contains($"script-src 'sha256-{hash}'", html);
         Assert.DoesNotContain("PRIVATE-SCHEDULE-NAME", script);
@@ -111,6 +110,15 @@ public sealed class PreviewTests
         Assert.Contains("Silent by default", html);
         Assert.Contains("voice.localService", script);
         Assert.Contains("document.hidden", script);
+    }
+
+    [Fact]
+    public void EmittedBrandingScriptUsesLfForBrowserHashNormalization()
+    {
+        var html = Render(Fixture());
+        var script = Regex.Match(html, "<script>([\\s\\S]*?)</script>").Groups[1].Value;
+        Assert.Contains("\n", script);
+        Assert.DoesNotContain("\r", script);
     }
 
     [Theory]
@@ -224,7 +232,9 @@ public sealed class PreviewTests
     {
         var start = new ProcessStartInfo("dotnet")
         {
-            UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
         start.ArgumentList.Add(typeof(ScheduleValidator).Assembly.Location);
         foreach (var arg in args) start.ArgumentList.Add(arg);

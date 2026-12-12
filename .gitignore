@@ -1,2 +1,6 @@
 .local-artifacts/
 TestResults/
+node_modules/
+test-results/
+playwright-report/
+.fallow/

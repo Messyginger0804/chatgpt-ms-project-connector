@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -41,37 +42,6 @@ public sealed class LabTests : IAsyncLifetime
         client.PostAsync(url, new StringContent(json, Encoding.UTF8, "application/json"));
 
     [Fact]
-    public async Task OversizeResponseClosesConnectionBeforeTheNextRequest()
-    {
-        for (var i = 0; i < 10; i++)
-        {
-            using var response = await Post("/api/review", new string('x', ScheduleValidator.MaximumBytes + 1));
-            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
-            Assert.True(response.Headers.ConnectionClose);
-            Assert.Empty((await client.GetFromJsonAsync<SimulationJob[]>("/api/simulations"))!);
-        }
-    }
-
-    [Fact]
-    public async Task OriginalTextValidationPreservesDuplicateAndSemanticErrors()
-    {
-        var json = JsonNode.Parse(Fixture())!.ToJsonString();
-        using var duplicate = await Post("/api/validate",
-            json.Replace("\"hourlyRate\":\"50.00\"", "\"hourlyRate\":\"50.00\",\"hourlyRate\":\"0.00\""));
-        Assert.Equal(HttpStatusCode.OK, duplicate.StatusCode);
-        var report = (await duplicate.Content.ReadFromJsonAsync<ValidationReport>())!;
-        Assert.False(report.IsValid);
-        Assert.Contains(report.Errors, e => e.Code == "duplicate_property" && e.Path == "/resources/0/hourlyRate");
-        using var semantic = await Post("/api/validate", json.Replace("\"parentId\":\"installation\"", "\"parentId\":\"missing\""));
-        var semanticReport = (await semantic.Content.ReadFromJsonAsync<ValidationReport>())!;
-        Assert.Contains(semanticReport.Errors, e => e.Code == "missing_reference");
-        using var malformed = await Post("/api/validate", "{");
-        Assert.Contains((await malformed.Content.ReadFromJsonAsync<ValidationReport>())!.Errors, e => e.Code == "invalid_json");
-        client.DefaultRequestHeaders.Authorization = null;
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/validate", json)).StatusCode);
-    }
-
-    [Fact]
     public async Task UiAssetsLoadWithoutExposingSchedulesOrTokens()
     {
         client.DefaultRequestHeaders.Authorization = null;
@@ -99,6 +69,7 @@ public sealed class LabTests : IAsyncLifetime
     {
         client.DefaultRequestHeaders.Authorization = null;
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/review", Fixture())).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/inspect", Fixture())).StatusCode);
         client.DefaultRequestHeaders.Authorization = new("Bearer", "wrong");
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/simulations?scenario=success", Fixture())).StatusCode);
         client.DefaultRequestHeaders.Authorization = new("Bearer", Token);
@@ -252,12 +223,138 @@ public sealed class LabTests : IAsyncLifetime
             Content = new StreamContent(new MemoryStream(new byte[ScheduleValidator.MaximumBytes + 1]))
         };
         chunked.Headers.TransferEncodingChunked = true;
-        using var rejected = await client.SendAsync(chunked);
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, rejected.StatusCode);
-        Assert.True(rejected.Headers.ConnectionClose);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await client.SendAsync(chunked)).StatusCode);
         var utf8 = await client.PostAsync("/api/review", new ByteArrayContent([0xff, 0xfe, 0xfd]));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, utf8.StatusCode);
         Assert.DoesNotContain("<!doctype", await utf8.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task OversizeResponsesExplicitlyCloseHttp1ConnectionsBeforeTheNextRequest()
+    {
+        var response = await Post("/api/review", new string('x', ScheduleValidator.MaximumBytes + 1));
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.True(response.Headers.ConnectionClose);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/simulations")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/inspect", false)]
+    [InlineData("/api/review", false)]
+    [InlineData("/api/simulations?scenario=success", false)]
+    [InlineData("/api/inspect", true)]
+    [InlineData("/api/review", true)]
+    [InlineData("/api/simulations?scenario=success", true)]
+    public async Task PacedOversizedUploadsReceiveRejectionWithoutBreakingTheNextRequest(string url, bool chunked)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new PacedOversizeContent(ScheduleValidator.MaximumBytes + 8192, chunked)
+            };
+            if (chunked) request.Headers.TransferEncodingChunked = true;
+            using var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+            Assert.True(response.Headers.ConnectionClose);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/simulations")).StatusCode);
+        }
+        Assert.Empty((await client.GetFromJsonAsync<SimulationJob[]>("/api/simulations"))!);
+    }
+
+    private sealed class PacedOversizeContent(int length, bool chunked) : HttpContent
+    {
+        protected override bool TryComputeLength(out long computedLength)
+        {
+            computedLength = length;
+            return !chunked;
+        }
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+        {
+            var block = new byte[8192];
+            await stream.WriteAsync(block);
+            // Force headers and an incomplete body to arrive before the rest.
+            await Task.Delay(50);
+            for (var sent = block.Length; sent < length; sent += block.Length)
+                await stream.WriteAsync(block.AsMemory(0, Math.Min(block.Length, length - sent)));
+        }
+    }
+
+    [Theory]
+    [InlineData("/api/inspect", 1)]
+    [InlineData("/api/review", 1)]
+    [InlineData("/api/simulations?scenario=success", 1)]
+    [InlineData("/api/inspect", 131072)]
+    [InlineData("/api/review", 131072)]
+    [InlineData("/api/simulations?scenario=success", 131072)]
+    public async Task NegotiatedUploadsAreRejectedBeforeTheirBodyIsSent(string url, int excess)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new HeadersOnlyOversizeContent(ScheduleValidator.MaximumBytes + excess)
+        };
+        request.Headers.ExpectContinue = true;
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.True(response.Headers.ConnectionClose);
+        Assert.Empty((await client.GetFromJsonAsync<SimulationJob[]>("/api/simulations"))!);
+    }
+
+    private sealed class HeadersOnlyOversizeContent(long declaredLength) : HttpContent
+    {
+        protected override bool TryComputeLength(out long length)
+        {
+            length = declaredLength;
+            return true;
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            throw new InvalidOperationException("An oversized negotiated body must not be requested.");
+    }
+
+    [Fact]
+    public async Task StalledRejectedBodyCannotDelayTheResponseIndefinitely()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        using var socket = new TcpClient();
+        await socket.ConnectAsync(client.BaseAddress!.Host, client.BaseAddress.Port, deadline.Token);
+        await using var stream = socket.GetStream();
+        var headers = $"POST /api/inspect HTTP/1.1\r\nHost: {client.BaseAddress.Authority}\r\n" +
+            $"Authorization: Bearer {Token}\r\nContent-Length: {ScheduleValidator.MaximumBytes + 1}\r\n\r\npartial";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(headers), deadline.Token);
+        using var reader = new StreamReader(stream, Encoding.ASCII, false, 1024, leaveOpen: true);
+        var status = await reader.ReadLineAsync(deadline.Token);
+        Assert.StartsWith("HTTP/1.1 413", status);
+    }
+
+    [Fact]
+    public async Task AcceptedInputLimitIsNotRaisedByDiscardOnlyDraining()
+    {
+        var json = Fixture();
+        var accepted = json + new string(' ', ScheduleValidator.MaximumBytes - Encoding.UTF8.GetByteCount(json));
+        Assert.Equal(HttpStatusCode.OK, (await Post("/api/review", accepted)).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await Post("/api/review", accepted + " ")).StatusCode);
+    }
+
+    [Fact]
+    public async Task InspectionRejectsDuplicateFieldsButAllowsRepairableDrafts()
+    {
+        var ambiguous = Fixture().Replace("\"hourlyRate\": \"50.00\"",
+            "\"hourlyRate\": \"50.00\", \"hourlyRate\": \"0.00\"");
+        var rejected = await Post("/api/inspect", ambiguous);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rejected.StatusCode);
+        Assert.Contains("duplicate_property", await rejected.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await Post("/api/inspect", "{")).StatusCode);
+        var repairable = JsonNode.Parse(Fixture())!;
+        repairable["dependencies"]![0]!["to"] = "missing";
+        var accepted = await Post("/api/inspect", repairable.ToJsonString());
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        Assert.Contains("missing_reference", await accepted.Content.ReadAsStringAsync());
+        // Schema errors remain editable too; inspection is not acceptance.
+        Assert.Equal(HttpStatusCode.OK, (await Post("/api/inspect", "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge,
+            (await Post("/api/inspect", new string('x', ScheduleValidator.MaximumBytes + 1))).StatusCode);
     }
 
     [Fact]

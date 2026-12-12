@@ -20,7 +20,10 @@ try {
         dotnet test $project.FullName -c Release --no-restore --nologo `
             -p:ContinuousIntegrationBuild=true `
             --logger 'trx;LogFileName=tests.trx' `
-            --results-directory (Join-Path $root "TestResults/$($project.BaseName)")
+             --results-directory (Join-Path $root "TestResults/$($project.BaseName)")
+    }
+    if (Test-Path scripts/check-dotnet-style.ps1) {
+        & ./scripts/check-dotnet-style.ps1
     }
     # Build only. Do not activate COM or assume a runner has Project installed.
     if (Test-Path probes/NativeMpp/NativeMpp.csproj) {

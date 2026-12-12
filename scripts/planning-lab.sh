@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 umask 077
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 PORT=${PORT:-8786}
 python3 - "$PORT" <<'PY'
 import socket
