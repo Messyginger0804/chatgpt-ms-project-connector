@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then
   printf '%s\n' 'The pinned workflow linter requires Linux x86_64.' >&2
   exit 2

@@ -1,0 +1,17 @@
+{
+  "name": "jc-planning-lab-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "test:browser": "playwright test",
+    "quality:health": "fallow health --format json --quiet --explain",
+    "quality:dead-code": "fallow dead-code --format json --quiet --explain"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.0",
+    "fallow": "3.57.0"
+  }
+}

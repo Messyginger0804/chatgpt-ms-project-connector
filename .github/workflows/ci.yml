@@ -68,3 +68,30 @@ jobs:
           persist-credentials: false
       - name: Check GitHub Actions workflows with checksum-pinned actionlint
         run: sh scripts/check-workflows.sh
+
+  quality:
+    name: Quality and browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install locked development tools
+        run: npm ci
+      - name: Check browser code, dead code and shell scripts
+        run: |
+          npm run lint
+          npm run quality:dead-code
+          shellcheck scripts/*.sh
+      - name: Install the pinned browser
+        run: npx playwright install --with-deps chromium
+      - name: Run isolated local browser regressions
+        run: npm run test:browser

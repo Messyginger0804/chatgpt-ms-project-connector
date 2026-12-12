@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ScheduleValidation/ScheduleValidation.csproj" />
+    <Content Update="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../../fixtures/basic.json" LogicalName="basic.json" />
+    <EmbeddedResource Include="../../fixtures/labor-materials.json" LogicalName="labor-materials.json" />
+    <EmbeddedResource Include="../../fixtures/multi-phase.json" LogicalName="multi-phase.json" />
+  </ItemGroup>
+</Project>
