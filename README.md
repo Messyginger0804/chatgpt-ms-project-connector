@@ -47,6 +47,7 @@ The agreed direction is to install Microsoft Project on the Windows machine and 
 - [Download report with links to 55 saved reference pages](docs/reference/download-report.md)
 - [Mega goal, delivery stages, and completion criteria](docs/DELIVERY-PLAN.md)
 - [Master kickoff and bounded agent work prompts](docs/AGENT-PROMPTS.md)
+- [Continuous integration and merge checks](docs/CI.md)
 
 The reference library covers Project's automation API, WBS and task hierarchy, scheduling, labor and materials, MCP, and ChatGPT integration. Source URLs and retrieval timestamps are included in each snapshot.
 
