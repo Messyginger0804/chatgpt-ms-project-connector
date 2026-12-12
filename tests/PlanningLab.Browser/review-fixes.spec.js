@@ -369,6 +369,53 @@ test("editing unapplied JSON invalidates an older pending apply", async ({
   await expect(page.locator("#export-reviewed")).toBeDisabled();
 });
 
+test("a newer file import wins when earlier inspections arrive out of order", async ({
+  page,
+  request,
+}) => {
+  const schedule = JSON.parse(await fixture(request));
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const started = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/api/inspect") &&
+      request.postData()?.includes("OLDER IMPORT"),
+  );
+  await page.route("**/api/inspect", async (route) => {
+    if (route.request().postData()?.includes("OLDER IMPORT")) await gate;
+    await route.continue();
+  });
+  try {
+    await page.locator("#import").setInputFiles({
+      name: "older.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ ...schedule, name: "OLDER IMPORT" }),
+      ),
+    });
+    await started;
+    await page.locator("#import").setInputFiles({
+      name: "newer.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ ...schedule, name: "NEWER IMPORT" }),
+      ),
+    });
+    await expect(page.locator("#status")).toContainText("Imported draft");
+    release();
+    await expect(page.locator("#status")).toContainText("Newer edits");
+    await expect(page.getByLabel("Project name", { exact: true })).toHaveValue(
+      "NEWER IMPORT",
+    );
+    expect((await exportedDraft(page)).name).toBe("NEWER IMPORT");
+  } finally {
+    release();
+    await page.unroute("**/api/inspect");
+  }
+});
+
 test("standalone review runs its hash-allowed branding script", async ({
   page,
   request,
