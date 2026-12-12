@@ -162,7 +162,9 @@
         input.append(el("option", choice, { value: choice ?? "" }));
     if (type === "checkbox") input.checked = !!value;
     else input.value = value ?? "";
-    input.addEventListener("change", () => {
+    // Track typing before blur so pending replacements cannot erase focused edits.
+    const editEvent = choices || type === "checkbox" ? "change" : "input";
+    input.addEventListener(editEvent, () => {
       update(type === "checkbox" ? input.checked : input.value);
       changed();
     });

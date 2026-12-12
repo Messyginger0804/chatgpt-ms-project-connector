@@ -16,6 +16,86 @@ async function fixture(request) {
   return response.text();
 }
 
+async function exportedDraft(page) {
+  const pending = page.waitForEvent("download");
+  await page.locator("#export-draft").click();
+  const stream = await (await pending).createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+for (const { label, value, read } of [
+  {
+    label: "Tasks row 2: Name",
+    value: "FOCUSED TASK EDIT",
+    read: (schedule) => schedule.tasks[1].name,
+  },
+  {
+    label: "Dependencies row 1: Lag minutes",
+    value: "15",
+    read: (schedule) => schedule.dependencies[0].lagMinutes,
+  },
+]) {
+  test(`focused input immediately invalidates acceptance: ${label}`, async ({
+    page,
+  }) => {
+    const previous = Number(
+      (await page.locator("#revision-status").textContent()).match(
+        /Revision (\d+)/,
+      )[1],
+    );
+    await page.locator("#checklist input").first().check();
+    const field = page.getByLabel(label, { exact: true });
+    await field.fill(value);
+    await expect(field).toBeFocused();
+    for (const id of ["export-reviewed", "export-html", "submit-job"])
+      await expect(page.locator(`#${id}`)).toBeDisabled();
+    await expect(page.locator("#checklist input:checked")).toHaveCount(0);
+    await expect(page.locator("#diagram svg")).toHaveCount(0);
+    expect(
+      String(read(JSON.parse(await page.locator("#raw-json").inputValue()))),
+    ).toBe(value);
+    await field.press("Tab");
+    await page.locator("#review").click();
+    await expect(page.locator("#revision-status")).toContainText(
+      `Revision ${previous + 1} validated.`,
+    );
+    expect(String(read(await exportedDraft(page)))).toBe(value);
+  });
+}
+
+test("select and checkbox edits still update once and rebuild kind-specific fields", async ({
+  page,
+}) => {
+  const previous = Number(
+    (await page.locator("#revision-status").textContent()).match(
+      /Revision (\d+)/,
+    )[1],
+  );
+  const kind = page.getByLabel("Tasks row 2: Kind", { exact: true });
+  await kind.selectOption("milestone");
+  await expect(
+    page.getByLabel("Tasks row 2: Duration", { exact: true }),
+  ).toHaveCount(0);
+  await kind.selectOption("task");
+  await expect(
+    page.getByLabel("Tasks row 2: Duration", { exact: true }),
+  ).toHaveValue("1");
+  await page.getByLabel("Tasks row 2: Effort driven", { exact: true }).check();
+  await page
+    .getByLabel("Tasks row 2: Task type", { exact: true })
+    .selectOption("fixedWork");
+  await page.locator("#review").click();
+  await expect(page.locator("#revision-status")).toContainText(
+    `Revision ${previous + 4} validated.`,
+  );
+  const task = (await exportedDraft(page)).tasks[1];
+  expect(task.kind).toBe("task");
+  expect(task.taskType).toBe("fixedWork");
+  expect(task.effortDriven).toBe(true);
+});
+
 test("duplicate rates are rejected before file import normalization", async ({
   page,
   request,
@@ -84,7 +164,7 @@ test("semantic errors remain editable rather than blocking import", async ({
   ).toBeEnabled();
 });
 
-test("a delayed example cannot overwrite an edit made after loading began", async ({
+test("a delayed example cannot overwrite a focused task edit", async ({
   page,
 }) => {
   let release;
@@ -103,15 +183,16 @@ test("a delayed example cannot overwrite an edit made after loading began", asyn
   await page.locator("#example").selectOption("basic");
   await page.locator("#load-example").click();
   await started;
-  const name = page.getByLabel("Project name", { exact: true });
+  const name = page.getByLabel("Tasks row 2: Name", { exact: true });
   await name.fill("KEEP MY NEW EDIT");
-  await name.press("Tab");
+  await expect(name).toBeFocused();
   release();
   await expect(page.locator("#status")).toContainText("Newer edits");
   await expect(name).toHaveValue("KEEP MY NEW EDIT");
+  expect((await exportedDraft(page)).tasks[1].name).toBe("KEEP MY NEW EDIT");
 });
 
-test("a pending file inspection cannot overwrite a newer edit", async ({
+test("a pending file inspection cannot overwrite a focused task edit", async ({
   page,
   request,
 }) => {
@@ -134,12 +215,15 @@ test("a pending file inspection cannot overwrite a newer edit", async ({
     buffer: Buffer.from(await fixture(request)),
   });
   await started;
-  const name = page.getByLabel("Project name", { exact: true });
+  const name = page.getByLabel("Tasks row 2: Name", { exact: true });
   await name.fill("EDIT WHILE IMPORTING");
-  await name.press("Tab");
+  await expect(name).toBeFocused();
   release();
   await expect(page.locator("#status")).toContainText("Newer edits");
   await expect(name).toHaveValue("EDIT WHILE IMPORTING");
+  expect((await exportedDraft(page)).tasks[1].name).toBe(
+    "EDIT WHILE IMPORTING",
+  );
 });
 
 test("a newer example wins when earlier responses arrive out of order", async ({
