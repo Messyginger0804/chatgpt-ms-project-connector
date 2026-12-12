@@ -1,4 +1,4 @@
-.PHONY: check check-schema check-dotnet check-docs check-workflows
+.PHONY: check check-schema check-dotnet check-docs check-workflows demo-mcp
 
 check: check-schema check-docs check-dotnet
 
@@ -13,3 +13,6 @@ check-docs:
 
 check-workflows:
 	sh scripts/check-workflows.sh
+
+demo-mcp:
+	sh scripts/demo-mcp.sh
