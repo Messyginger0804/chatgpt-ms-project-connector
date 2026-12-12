@@ -69,13 +69,13 @@ public static class ScheduleValidator
         {
             var path = $"/calendars/{i}";
             foreach (var key in new[] { "minutesPerDay", "minutesPerWeek" })
-                if (calendar.GetProperty(key).GetInt32() != conversion.GetProperty(key).GetInt32())
+                if (SchemaInteger(calendar.GetProperty(key)) != SchemaInteger(conversion.GetProperty(key)))
                     Error($"{path}/{key}", "calendar_conversion", "V1 requires common project-wide duration conversion settings.");
             var days = new HashSet<int>();
             var hasWork = false;
             foreach (var (day, j) in calendar.GetProperty("week").EnumerateArray().Select((v, j) => (v, j)))
             {
-                if (!days.Add(day.GetProperty("day").GetInt32()))
+                if (!days.Add(SchemaInteger(day.GetProperty("day"))))
                     Error($"{path}/week/{j}/day", "duplicate_day", "Every ISO weekday must appear once.");
                 CheckIntervals(day.GetProperty("intervals"), $"{path}/week/{j}/intervals", errors);
                 hasWork |= day.GetProperty("intervals").GetArrayLength() > 0;
@@ -138,7 +138,7 @@ public static class ScheduleValidator
             if (graph.ContainsKey(from) && graph.ContainsKey(to)) graph[from].Add(to);
         }
         CheckCycles(graph, "/dependencies", "dependency_cycle", errors);
-        var precision = root.GetProperty("currency").GetProperty("decimalPlaces").GetInt32();
+        var precision = SchemaInteger(root.GetProperty("currency").GetProperty("decimalPlaces"));
         foreach (var (resource, i) in root.GetProperty("resources").EnumerateArray().Select((v, i) => (v, i)))
         {
             var work = Text(resource, "kind") == "work";
@@ -189,8 +189,8 @@ public static class ScheduleValidator
         var previousEnd = -1;
         foreach (var (interval, i) in intervals.EnumerateArray().Select((v, i) => (v, i)))
         {
-            var start = interval[0].GetInt32();
-            var end = interval[1].GetInt32();
+            var start = SchemaInteger(interval[0]);
+            var end = SchemaInteger(interval[1]);
             if (start >= end || start < previousEnd)
                 errors.Add(new($"{path}/{i}", "invalid_interval", "Intervals must be ordered, nonoverlapping and have start before end."));
             previousEnd = end;
@@ -232,4 +232,17 @@ public static class ScheduleValidator
     private static string Text(JsonElement item, string key) => item.GetProperty(key).GetString()!;
     private static decimal Number(JsonElement item, string key) =>
         decimal.Parse(Text(item, key), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+
+    // JSON Schema "integer" also matches zero-fraction encodings such as 480.0 or 2.4e3,
+    // which JsonElement.GetInt32 rejects. Schema validation has already enforced the type
+    // and range bounds, so this only widens the numeric lexeme handling without hiding
+    // genuine fractional or out-of-range inputs, which never reach semantic checks.
+    private static int SchemaInteger(JsonElement element)
+    {
+        if (element.TryGetInt32(out var value)) return value;
+        if (!decimal.TryParse(element.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ||
+            number != decimal.Truncate(number) || number is < int.MinValue or > int.MaxValue)
+            throw new FormatException($"Expected an integer JSON number but found '{element.GetRawText()}'.");
+        return checked((int)number);
+    }
 }

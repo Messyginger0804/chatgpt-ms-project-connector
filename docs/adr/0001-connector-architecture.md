@@ -175,3 +175,10 @@ owner's latest-stable assumption, but installed versions remain unverified.
 #5 remains open. Independent schedule-contract and semantic-validation work
 can proceed without it; the owner explicitly authorized this while the Project
 installation is pending. #9 still requires ChatGPT access and approved auth/ingress decisions.
+
+The owner subsequently authorized a local MCP connector without Microsoft/Windows
+interaction. The [stdio development harness](../LOCAL-MCP.md) wraps validation
+and serves one harmless test resource, with an actual SDK client demo. It opens
+no network endpoint and does not change the proposed production Streamable HTTP,
+OAuth or browser-download boundaries. This is partial #9 preparation, not live
+ChatGPT proof or completion of the downstream job/security tasks.
