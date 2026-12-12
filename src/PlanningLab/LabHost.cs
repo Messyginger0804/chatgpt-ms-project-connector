@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Http.Features;
 using ScheduleValidation;
 
 namespace PlanningLab;
@@ -110,7 +111,28 @@ public static class LabHost
 
     private static async Task<string?> ReadInput(HttpRequest request)
     {
-        if (request.ContentLength > ScheduleValidator.MaximumBytes) return null;
+        if (request.ContentLength > ScheduleValidator.MaximumBytes)
+        {
+            // Small eager uploads must finish sending before the connection closes,
+            // otherwise the client can see a broken pipe instead of the 413.
+            // This allowance is discard-only: accepted input remains capped at 1 MiB.
+            const long drainCeiling = ScheduleValidator.MaximumBytes + 65536;
+            var size = request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
+            if (request.ContentLength <= drainCeiling && size is { IsReadOnly: false } &&
+                !request.Headers.Expect.ToString().Equals("100-continue", StringComparison.OrdinalIgnoreCase))
+            {
+                size.MaxRequestBodySize = request.ContentLength;
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(request.HttpContext.RequestAborted);
+                deadline.CancelAfter(TimeSpan.FromSeconds(2));
+                var discard = new byte[8192];
+                try
+                {
+                    while (await request.Body.ReadAsync(discard, deadline.Token) > 0) { }
+                }
+                catch (OperationCanceledException) when (!request.HttpContext.RequestAborted.IsCancellationRequested) { }
+            }
+            return null;
+        }
         // Also bounds chunked requests and UTF-8 bytes, not only Content-Length.
         using var buffer = new MemoryStream();
         var block = new byte[8192];

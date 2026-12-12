@@ -11,6 +11,8 @@
     refreshBusy = false,
     refreshAgain = false;
   let replacementId = 0;
+  let connecting = false;
+  let connected = false;
   const el = (tag, text, attributes = {}) => {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
@@ -738,14 +740,27 @@
     "submit",
     guarded(async (event) => {
       event.preventDefault();
+      if (connecting || connected) return;
+      connecting = true;
+      const controls = $("connect-form").querySelectorAll("input, button");
+      for (const control of controls) control.disabled = true;
       token = $("access-code").value.trim();
-      const example = await api("examples/labor-materials");
-      $("access-code").value = "";
-      $("connection").hidden = true;
-      $("workspace").hidden = false;
-      importDraft(example);
-      await review();
-      await refreshJobs();
+      try {
+        const example = await api("examples/labor-materials");
+        importDraft(example);
+        connected = true;
+        $("access-code").value = "";
+        $("connection").hidden = true;
+        $("workspace").hidden = false;
+        await review();
+        await refreshJobs();
+      } finally {
+        connecting = false;
+        if (!connected) {
+          token = "";
+          for (const control of controls) control.disabled = false;
+        }
+      }
     }),
   );
   $("load-example").addEventListener(

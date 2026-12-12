@@ -112,7 +112,7 @@ storage. This lab never kills an existing user Project session.
 
 All `/api/*` requests require the per-session bearer code. Browser requests with
 a foreign `Origin` are rejected; CORS is not enabled. Bodies, including chunked
-requests, are limited to 1 MiB. Static assets contain no token or client schedule.
+requests, have a 1 MiB accepted-input limit. Static assets contain no token or client schedule.
 Responses are non-cacheable, and input text is rendered with DOM text APIs.
 There is no arbitrary file/fixture route: examples are allowlisted. No request
 bodies, query strings or bearer codes are logged by the application.
@@ -125,7 +125,19 @@ Inspection rejects malformed JSON, duplicate properties and input limits, but
 does not grant acceptance to a draft. Only full review and simulation submission
 require all schema and semantic rules to pass. HTTP/1 oversized-body refusals
 explicitly close the connection rather than leave an unread rejected upload on
-a connection advertised as reusable.
+a connection advertised as reusable. To avoid cutting off a small eager upload
+mid-write, a known-length rejected body up to 1 MiB + 64 KiB can be read into a
+fixed discard buffer, for at most two seconds, before sending 413. Only this
+rejection path temporarily permits those transport bytes; it never parses,
+renders, queues or accepts a schedule larger than 1 MiB. Requests using
+`Expect: 100-continue` are rejected from their headers without requesting the
+body. Larger uploads and clients continuing after rejection can encounter a
+closed transport rather than a readable 413; the server does not drain an
+unbounded body to preserve a connection.
+
+Connect accepts one attempt at a time and disables its controls while pending.
+Failed attempts restore the controls for retry; submissions after the workspace
+opens are ignored so no late connection can replace an editable draft.
 
 This is not OAuth, per-user production ownership, HTTPS ingress, retention
 policy or live ChatGPT artifact handoff. Those remain separate acceptance gates.

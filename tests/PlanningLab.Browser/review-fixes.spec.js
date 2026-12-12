@@ -4,9 +4,80 @@ const authorization = () => ({
   Authorization: `Bearer ${process.env.PLANNING_LAB_TOKEN}`,
 });
 
-test.beforeEach(async ({ page }) => {
-  await page.goto(`/#access=${process.env.PLANNING_LAB_TOKEN}`);
+test.beforeEach(async ({ page }, testInfo) => {
+  if (testInfo.tags.includes("@connection")) {
+    await page.goto("/");
+  } else {
+    await page.goto(`/#access=${process.env.PLANNING_LAB_TOKEN}`);
+    await expect(page.locator("#revision-status")).toContainText("validated.");
+  }
+});
+
+test("connection submits are single-flight and cannot replace an open draft", {
+  tag: "@connection",
+}, async ({ page }) => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let began;
+  const started = new Promise((resolve) => {
+    began = resolve;
+  });
+  let attempts = 0;
+  await page.route("**/api/examples/labor-materials", async (route) => {
+    attempts++;
+    began();
+    await gate;
+    await route.continue();
+  });
+  const access = page.getByLabel("Local access code", { exact: true });
+  const button = page.getByRole("button", { name: "Connect", exact: true });
+  await access.fill(process.env.PLANNING_LAB_TOKEN);
+  await page.locator("#connect-form").evaluate((form) => {
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  await started;
+  try {
+    await expect(access).toBeDisabled();
+    await expect(button).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(page.locator("#jobs")).toContainText("No simulations yet.");
+  expect(attempts).toBe(1);
+  const name = page.getByLabel("Tasks row 2: Name", { exact: true });
+  await name.fill("KEEP CONNECTED DRAFT");
+  // Even a stale/programmatic submit must not reconnect after opening a draft.
+  await page.locator("#connect-form").evaluate((form) => {
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+  });
+  await expect(name).toHaveValue("KEEP CONNECTED DRAFT");
+  expect((await exportedDraft(page)).tasks[1].name).toBe(
+    "KEEP CONNECTED DRAFT",
+  );
+  expect(attempts).toBe(1);
+});
+
+test("connection failure leaves the form retryable", {
+  tag: "@connection",
+}, async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/examples/labor-materials", async (route) => {
+    if (++attempts === 1) await route.fulfill({ status: 401, body: "" });
+    else await route.continue();
+  });
+  const access = page.getByLabel("Local access code", { exact: true });
+  const button = page.getByRole("button", { name: "Connect", exact: true });
+  await access.fill(process.env.PLANNING_LAB_TOKEN);
+  await button.click();
+  await expect(page.locator("#status")).toContainText("401");
+  await expect(access).toBeEnabled();
+  await expect(button).toBeEnabled();
+  await button.click();
   await expect(page.locator("#revision-status")).toContainText("validated.");
+  expect(attempts).toBe(2);
 });
 
 async function fixture(request) {

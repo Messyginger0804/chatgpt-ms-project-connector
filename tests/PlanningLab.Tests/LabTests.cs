@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -235,6 +236,105 @@ public sealed class LabTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
         Assert.True(response.Headers.ConnectionClose);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/simulations")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/inspect", false)]
+    [InlineData("/api/review", false)]
+    [InlineData("/api/simulations?scenario=success", false)]
+    [InlineData("/api/inspect", true)]
+    [InlineData("/api/review", true)]
+    [InlineData("/api/simulations?scenario=success", true)]
+    public async Task PacedOversizedUploadsReceiveRejectionWithoutBreakingTheNextRequest(string url, bool chunked)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new PacedOversizeContent(ScheduleValidator.MaximumBytes + 8192, chunked)
+            };
+            if (chunked) request.Headers.TransferEncodingChunked = true;
+            using var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+            Assert.True(response.Headers.ConnectionClose);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/simulations")).StatusCode);
+        }
+        Assert.Empty((await client.GetFromJsonAsync<SimulationJob[]>("/api/simulations"))!);
+    }
+
+    private sealed class PacedOversizeContent(int length, bool chunked) : HttpContent
+    {
+        protected override bool TryComputeLength(out long computedLength)
+        {
+            computedLength = length;
+            return !chunked;
+        }
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+        {
+            var block = new byte[8192];
+            await stream.WriteAsync(block);
+            // Force headers and an incomplete body to arrive before the rest.
+            await Task.Delay(50);
+            for (var sent = block.Length; sent < length; sent += block.Length)
+                await stream.WriteAsync(block.AsMemory(0, Math.Min(block.Length, length - sent)));
+        }
+    }
+
+    [Theory]
+    [InlineData("/api/inspect", 1)]
+    [InlineData("/api/review", 1)]
+    [InlineData("/api/simulations?scenario=success", 1)]
+    [InlineData("/api/inspect", 131072)]
+    [InlineData("/api/review", 131072)]
+    [InlineData("/api/simulations?scenario=success", 131072)]
+    public async Task NegotiatedUploadsAreRejectedBeforeTheirBodyIsSent(string url, int excess)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new HeadersOnlyOversizeContent(ScheduleValidator.MaximumBytes + excess)
+        };
+        request.Headers.ExpectContinue = true;
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.True(response.Headers.ConnectionClose);
+        Assert.Empty((await client.GetFromJsonAsync<SimulationJob[]>("/api/simulations"))!);
+    }
+
+    private sealed class HeadersOnlyOversizeContent(long declaredLength) : HttpContent
+    {
+        protected override bool TryComputeLength(out long length)
+        {
+            length = declaredLength;
+            return true;
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            throw new InvalidOperationException("An oversized negotiated body must not be requested.");
+    }
+
+    [Fact]
+    public async Task StalledRejectedBodyCannotDelayTheResponseIndefinitely()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        using var socket = new TcpClient();
+        await socket.ConnectAsync(client.BaseAddress!.Host, client.BaseAddress.Port, deadline.Token);
+        await using var stream = socket.GetStream();
+        var headers = $"POST /api/inspect HTTP/1.1\r\nHost: {client.BaseAddress.Authority}\r\n" +
+            $"Authorization: Bearer {Token}\r\nContent-Length: {ScheduleValidator.MaximumBytes + 1}\r\n\r\npartial";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(headers), deadline.Token);
+        using var reader = new StreamReader(stream, Encoding.ASCII, false, 1024, leaveOpen: true);
+        var status = await reader.ReadLineAsync(deadline.Token);
+        Assert.StartsWith("HTTP/1.1 413", status);
+    }
+
+    [Fact]
+    public async Task AcceptedInputLimitIsNotRaisedByDiscardOnlyDraining()
+    {
+        var json = Fixture();
+        var accepted = json + new string(' ', ScheduleValidator.MaximumBytes - Encoding.UTF8.GetByteCount(json));
+        Assert.Equal(HttpStatusCode.OK, (await Post("/api/review", accepted)).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await Post("/api/review", accepted + " ")).StatusCode);
     }
 
     [Fact]
