@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JC's Planning Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/lab.css">
+  <script src="/lab.js" defer></script>
+</head>
+<body>
+<header>
+  <p class="eyebrow">JC / PLANNING LAB</p>
+  <h1>Big plan. Real edits.<br>Still no Microsoft Project required.</h1>
+  <p>JC makes plans. Dilt brings a confident misunderstanding. Let's give them both a diagram.</p>
+</header>
+<main>
+  <p class="notice"><strong>Local development lab — not Microsoft Project.</strong> Costs are input-based estimates.
+    The diagram is dependency topology, not a Gantt chart. Worker jobs are fake-adapter simulations:
+    no COM, native MPP, production queue, or live ChatGPT connection. Data and jobs disappear when the server stops.
+    Export your draft before closing this page.</p>
+  <section id="connection">
+    <h2>Connect to your local lab</h2>
+    <p>The launcher creates a private access code. Open its access link or paste the code here.
+      This single-user lab uses HTTP; keep it on trusted local/tailnet networks.</p>
+    <form id="connect-form"><label>Local access code <input id="access-code" type="password" autocomplete="off" required></label>
+      <button type="submit">Connect</button></form>
+  </section>
+  <p id="status" role="status" aria-live="polite">Connect to begin.</p>
+  <div id="workspace" hidden>
+    <section>
+      <h2>1. Bring a plan</h2>
+      <div class="toolbar">
+        <label>Example <select id="example"><option value="labor-materials">Labor + materials</option><option value="basic">Basic delivery</option><option value="multi-phase">Multi-phase</option></select></label>
+        <button id="load-example" type="button">Replace draft with example</button>
+        <label class="file">Import schedule JSON <input id="import" type="file" accept=".json,application/json"></label>
+        <button id="export-draft" type="button">Export draft JSON</button>
+        <button id="export-reviewed" type="button" disabled>Export validated JSON</button>
+        <button id="export-html" type="button" disabled>Export HTML review + JC hype</button>
+      </div>
+      <p>Loading an example or importing replaces this tab's draft. Export first to keep your edits.
+        Draft export may contain errors; validated export is enabled only after a successful review of the current revision.</p>
+    </section>
+    <section>
+      <h2>2. Edit the schedule</h2>
+      <p>Changes stay in this tab's memory, not browser storage. Deleting a row does not silently delete its references;
+        validation will identify links that need repair. IDs connect the tables.</p>
+      <div id="project-fields" class="fields"></div>
+      <div id="tables"></div>
+      <details>
+        <summary>Advanced JSON editor (calendars, exceptions and every contract field)</summary>
+        <label for="raw-json">Draft schedule JSON</label>
+        <textarea id="raw-json" rows="18" spellcheck="false"></textarea>
+        <button id="apply-json" type="button">Apply JSON to draft</button>
+        <p>Unapplied text does not change the draft or exported files. Applying malformed JSON is rejected without replacing your draft.</p>
+      </details>
+    </section>
+    <section>
+      <h2>3. Validate and review</h2>
+      <button id="review" type="button">Validate + refresh review</button>
+      <p id="revision-status">No validated revision yet.</p>
+      <ul id="errors" aria-label="Validation errors"></ul>
+      <div id="review-output" hidden>
+        <p id="costs" class="totals"></p>
+        <p>Labor = assigned work hours × rate. Materials = quantity × unit rate. Allocation is not multiplied again.
+          Totals count assignments once, not summary rows. No fixed costs, taxes or overtime are modeled.</p>
+        <h3>Review checklist</h3>
+        <p>These confirmations are local review notes, not proof of Project acceptance. Any edit resets them.</p>
+        <div id="checklist"></div>
+        <h3>Supplied assumptions</h3><ul id="assumptions"></ul>
+      </div>
+    </section>
+    <section>
+      <h2>4. See the dependencies</h2>
+      <p>Arrows go from predecessor to successor. Columns show link depth only—not dates, duration, critical path or task overlap.
+        FS/SS/FF/SF and signed lag are labels; their scheduling effects are not simulated. Summary tasks appear in the editor, not this diagram.</p>
+      <p id="graph-message">Validate the draft to draw its dependency topology.</p>
+      <div id="diagram" class="diagram"></div>
+      <details><summary>Accessible dependency list</summary><ul id="links"></ul></details>
+    </section>
+    <section>
+      <h2>5. Rehearse the worker (simulation only)</h2>
+      <p>A single fake adapter processes one job at a time. Each submission captures its own validated snapshot.
+        Success returns a <code>simulation-only.json</code> summary, never an MPP.
+        Running and queued jobs can be canceled. Injected failures and timeouts exercise recovery; subsequent jobs should still run.
+        Maximum 8 queued jobs and 32 history entries; clear finished jobs to make room.</p>
+      <div class="toolbar"><label>Scenario <select id="scenario"><option value="success">Simulated success</option><option value="failure">Injected failure</option><option value="timeout">Injected timeout</option></select></label>
+        <button id="submit-job" type="button" disabled>Queue validated snapshot</button>
+        <button id="refresh-jobs" type="button">Refresh status</button>
+        <button id="clear-jobs" type="button">Clear finished simulations</button>
+      </div>
+      <div id="jobs" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<footer>JC energy. Dilt-resistant validation. Real Project acceptance still pending.</footer>
+</body>
+</html>

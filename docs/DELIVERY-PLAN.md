@@ -1,10 +1,57 @@
 # Delivery Goals and Stages
 
-## Mega goal
+## Current product goal
+
+A user describes approved project requirements in ChatGPT on a personal
+computer, downloads schedule JSON, reviews it locally, and uses licensed desktop
+Project on personal Windows to create a new genuine `.mpp`. Only the finished
+file moves to the work computer by an approved method. No connection to the work
+computer or live MCP integration is required for this first delivery.
+
+## Original connector goal (historical)
 
 A user describes a project in ChatGPT, reviews the proposed schedule and assumptions, and downloads a genuine Microsoft Project `.mpp` file containing a useful, cost-loaded Integrated Master Schedule. The file is generated using installed Microsoft Project on the Windows machine and opens correctly in Project.
 
 The schedule includes WBS hierarchy, tasks, milestones, durations, dependency relationships, calculated dates, working calendars, resources, assignments, labor costs, and material costs.
+
+## Current priorities (converter-first, per ADR 0002)
+
+The owner directed a file-based first delivery: ChatGPT on the personal
+computer creates schedule JSON; a local converter on the personal Windows
+computer with licensed desktop Microsoft Project creates the genuine `.mpp`;
+only the finished file transfers to work by an employer-approved method. See
+[ADR 0002](adr/0002-file-based-first-delivery.md). Current priority order:
+
+1. Finish the review fixes and quality gates, requiring fresh hosted checks at
+   the published head before considering them accepted.
+2. Package the schema-specific JSON prompt/instructions that help ChatGPT
+   produce valid v1 schedule JSON. The prompt assists; it never replaces the
+   conversion code.
+3. Implement the safe local Windows converter/Project adapter plus a CLI/UI
+   action, reusing the existing validator, editor and preview components in
+   this one codebase.
+4. Verify Windows save/reopen fidelity: tasks, hierarchy, calendars,
+   dependencies, resources, assigned work and materials, and costs — including
+   10 work hours × $50/hour = $500 labor, 3 panels × $25 = $75 materials,
+   total $575.
+5. Package supervised desktop use (operator instructions for the personal
+   Windows computer).
+6. Optional MCP connection later, over the same validator/converter, only
+   after approved auth, ingress and live tests.
+
+The first version creates **new** schedules; editing existing `.mpp` files is
+later, distinct scope. Transferring JSON to a work computer for offline local
+conversion is an alternative only subject to owner/employer approval — not the
+default and not a promised connection.
+
+The stages below remain the historical plan and goal-level acceptance
+reference. They are kept intact: the converter-first ordering changes when
+goals are pursued (notably the MCP-first G0.3 → Stage 3 sequencing), and that
+historical dependency order needs a later reconciliation pass. Nothing below
+is automatically completed, waived or closed by the new ordering.
+The G0.3 live MCP gate applies to the optional connector track; it is not a
+prerequisite for the newly selected manual file-based delivery. Native Project
+save/reopen and safe session/file ownership still require live verification.
 
 ## Delivery rules
 
@@ -111,6 +158,11 @@ Document supported prerequisites, installation, configuration, authentication, s
 
 ## Dependency order and safe parallel work
 
+This order reflects the original MCP-first plan; [ADR
+0002](adr/0002-file-based-first-delivery.md) supersedes its sequencing with the
+converter-first priorities above. Reconcile this list in a later documentation
+pass rather than treating any item as automatically complete.
+
 - G0.1 establishes shared boundaries before implementation tasks begin.
 - G0.2, G0.3, and G1.1 can proceed independently after G0.1.
 - G1.2 follows G1.1; G2.1 follows the schema and Windows probe.
@@ -128,4 +180,4 @@ Document supported prerequisites, installation, configuration, authentication, s
 
 ## Agent work units
 
-Use [AGENT-PROMPTS.md](AGENT-PROMPTS.md). Each goal identifier above is a candidate issue, not an existing GitHub issue. Split a goal further if it cannot be reviewed and verified as one bounded change.
+Use [AGENT-PROMPTS.md](AGENT-PROMPTS.md). Each goal identifier above is a candidate issue, not an existing GitHub issue. Split a goal further if it cannot be reviewed and verified as one bounded change. New work units should be scoped from the current-priorities list above; the historical goal prompts still apply where their acceptance criteria match.

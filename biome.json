@@ -1,0 +1,27 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "files": {
+    "includes": [
+      "src/PlanningLab/wwwroot/**",
+      "tests/PlanningLab.Browser/**",
+      "scripts/*.mjs",
+      "playwright.config.mjs",
+      "package.json",
+      "biome.json",
+      ".fallowrc.json"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "javascript": {
+    "globals": ["Buffer", "process"]
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  }
+}

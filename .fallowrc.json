@@ -1,0 +1,17 @@
+{
+  "entry": [
+    "src/PlanningLab/wwwroot/lab.js",
+    "tests/PlanningLab.Browser/*.spec.js",
+    "scripts/*.mjs",
+    "playwright.config.mjs"
+  ],
+  "dynamicallyLoaded": ["src/PlanningLab/wwwroot/lab.css"],
+  "ignorePatterns": [
+    "**/bin/**",
+    "**/obj/**",
+    ".local-artifacts/**",
+    "docs/reference/**",
+    "playwright-report/**",
+    "test-results/**"
+  ]
+}

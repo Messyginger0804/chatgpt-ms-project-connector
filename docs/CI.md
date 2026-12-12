@@ -10,20 +10,22 @@ superseded runs. Action revisions are pinned to verified commit SHAs.
 | Check | What it verifies |
 |---|---|
 | Schema and documentation | Python 3.12, pinned JSON Schema test dependency, schema/fixture/arithmetic tests, repository-local documentation links |
-| .NET tests (ubuntu-latest) | .NET 10, locked restores, every present `*.Tests.csproj`, warnings-as-errors Release builds, test results, native probe build and its non-Windows refusal, local MCP demo when that component is present |
-| .NET tests (windows-latest) | The same cross-platform validator/MCP tests and demo plus probe compilation, **without** Project automation |
+| .NET tests (ubuntu-latest) | .NET 10, locked restores, every present `*.Tests.csproj`, built-in analyzers and warnings-as-errors Release builds, scoped C# whitespace verification, test results, native probe build and its non-Windows refusal, local MCP demo when present |
+| .NET tests (windows-latest) | The same validator/MCP/Planning Lab tests, formatting and demo plus probe compilation, **without** Project automation |
 | Workflow lint | Version/checksum-pinned actionlint validates the workflow |
+| Quality and browser checks | Node 24, locked npm tools, Biome, Fallow dead-code detection, ShellCheck and isolated Chromium browser regressions against a disposable local server |
 
 TRX test reports are uploaded even after a test failure, if produced, and expire
 after seven days. Logs/test reports contain only synthetic fixture data. No
 secrets, Microsoft account, Project licence or installed Project are required.
-No service is deployed or public application port opened.
+No service is deployed. Browser checks start a temporary local test server on an
+owned port, with a per-run access code; they do not reuse an existing lab.
 
 The workflow can land before implementation. Documentation/CI-only revisions
 explicitly report contract and .NET tests **NOT RUN**, including in the job
 summary. An incomplete contract checkout fails; source without .NET test
 projects also fails. Once the components are present, their checks are mandatory.
-No missing-dependency cache configuration is used during this bootstrap.
+The quality job uses the committed npm lock file for its Node cache/install.
 
 The common `scripts/test-dotnet.ps1` runner discovers all present test projects.
 It builds the probe when present but never runs it on Windows:
@@ -39,6 +41,10 @@ in a revision, allowing the core and connector to land as separate PRs.
 ```sh
 make check
 make check-workflows
+npm ci
+npx playwright install chromium
+make check-quality
+make check-browser
 ```
 
 `make check` needs Docker plus `tests/requirements.txt` installed for the Python
@@ -50,6 +56,27 @@ can also be invoked directly with PowerShell 7.3+ and .NET 10:
 ./scripts/test-dotnet.ps1
 ```
 
+`make check-quality` additionally needs Node 24 and ShellCheck. It runs Biome
+over browser code and tool configuration, Fallow's dead-code gate, ShellCheck
+over the shell helpers and scoped `dotnet format whitespace` verification in
+the pinned SDK container. It does not install global tools or bypass hooks.
+The SDK's existing analyzers run in the warnings-as-errors builds; no unrelated
+formatter policy is imposed on older source outside the lab/preview scope.
+
+`make check-browser` runs the full browser workflow plus review regressions
+through pinned development-only dependencies. With a local .NET SDK it starts
+an owned test process; otherwise it uses an owned disposable SDK container.
+It generates a fresh access code and port, does not persist real schedules,
+and shuts down only its own server. Browser binaries are installed once
+locally, or explicitly in the isolated CI runner.
+
+`npm run quality:health` is an advisory Fallow report, not the dead-code gate.
+It currently reports complexity/estimated-coverage hotspots in the browser
+controller (including the dependency diagram). Browser tests exercise that
+controller, but static test reachability is not measured browser coverage.
+These findings remain visible rather than being suppressed or advertised as
+a clean health audit. No Fallow telemetry is enabled.
+
 The workflow linter helper runs on Linux x86_64, downloads a fixed official
 release into a unique cache directory, verifies its published SHA-256 before
 execution, and removes only the files/directory it created.
@@ -59,7 +86,7 @@ External URLs and heading anchors are not fetched/validated.
 
 ## Before merging
 
-Require all four named checks above on the current PR head, inspect the diff,
+Require all five named checks above on the current PR head, inspect the diff,
 address review findings and follow repository branch rules. Do not bypass a
 failed/missing check or use an administrator override to merge.
 Adding this workflow does **not** configure GitHub branch protection; enabling

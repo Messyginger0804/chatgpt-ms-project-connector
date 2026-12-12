@@ -1,0 +1,251 @@
+import { expect, test } from "@playwright/test";
+
+const authorization = () => ({
+  Authorization: `Bearer ${process.env.PLANNING_LAB_TOKEN}`,
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(`/#access=${process.env.PLANNING_LAB_TOKEN}`);
+  await expect(page.locator("#revision-status")).toContainText("validated.");
+});
+
+async function fixture(request) {
+  const response = await request.get("/api/examples/labor-materials", {
+    headers: authorization(),
+  });
+  return response.text();
+}
+
+test("duplicate rates are rejected before file import normalization", async ({
+  page,
+  request,
+}) => {
+  const original = await fixture(request);
+  const ambiguous = original.replace(
+    '"hourlyRate": "50.00"',
+    '"hourlyRate": "50.00", "hourlyRate": "0.00"',
+  );
+  expect(ambiguous).not.toBe(original);
+  const direct = await request.post("/api/review", {
+    headers: authorization(),
+    data: ambiguous,
+  });
+  expect(direct.status()).toBe(422);
+  await page
+    .getByLabel("Project name", { exact: true })
+    .fill("Keep this draft");
+  await page.getByLabel("Project name", { exact: true }).press("Tab");
+  await page.locator("#import").setInputFiles({
+    name: "ambiguous.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(ambiguous),
+  });
+  await expect(page.locator("#status")).toContainText("duplicate_property");
+  await expect(page.getByLabel("Project name", { exact: true })).toHaveValue(
+    "Keep this draft",
+  );
+});
+
+test("duplicate rates stay unapplied in the advanced editor", async ({
+  page,
+  request,
+}) => {
+  const ambiguous = (await fixture(request)).replace(
+    '"hourlyRate": "50.00"',
+    '"hourlyRate": "50.00", "hourlyRate": "0.00"',
+  );
+  await page.getByText("Advanced JSON editor", { exact: false }).click();
+  await page.locator("#raw-json").fill(ambiguous);
+  await page.locator("#apply-json").click();
+  await expect(page.locator("#status")).toContainText("duplicate_property");
+  await expect(
+    page.getByLabel("Resources row 1: Hourly rate", { exact: true }),
+  ).toHaveValue("50.00");
+  await expect(page.locator("#export-reviewed")).toBeDisabled();
+  await expect(page.locator("#raw-json")).toHaveValue(ambiguous);
+});
+
+test("semantic errors remain editable rather than blocking import", async ({
+  page,
+  request,
+}) => {
+  const schedule = JSON.parse(await fixture(request));
+  schedule.dependencies[0].to = "missing";
+  await page.locator("#import").setInputFiles({
+    name: "repairable.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(schedule)),
+  });
+  await expect(page.locator("#status")).toContainText("Imported draft");
+  await page.locator("#review").click();
+  await expect(page.locator("#errors")).toContainText("missing_reference");
+  await expect(
+    page.getByLabel("Dependencies row 1: To ID", { exact: true }),
+  ).toBeEnabled();
+});
+
+test("a delayed example cannot overwrite an edit made after loading began", async ({
+  page,
+}) => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let began;
+  const started = new Promise((resolve) => {
+    began = resolve;
+  });
+  await page.route("**/api/examples/basic", async (route) => {
+    began();
+    await gate;
+    await route.continue();
+  });
+  await page.locator("#example").selectOption("basic");
+  await page.locator("#load-example").click();
+  await started;
+  const name = page.getByLabel("Project name", { exact: true });
+  await name.fill("KEEP MY NEW EDIT");
+  await name.press("Tab");
+  release();
+  await expect(page.locator("#status")).toContainText("Newer edits");
+  await expect(name).toHaveValue("KEEP MY NEW EDIT");
+});
+
+test("a pending file inspection cannot overwrite a newer edit", async ({
+  page,
+  request,
+}) => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let began;
+  const started = new Promise((resolve) => {
+    began = resolve;
+  });
+  await page.route("**/api/inspect", async (route) => {
+    began();
+    await gate;
+    await route.continue();
+  });
+  await page.locator("#import").setInputFiles({
+    name: "incoming.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(await fixture(request)),
+  });
+  await started;
+  const name = page.getByLabel("Project name", { exact: true });
+  await name.fill("EDIT WHILE IMPORTING");
+  await name.press("Tab");
+  release();
+  await expect(page.locator("#status")).toContainText("Newer edits");
+  await expect(name).toHaveValue("EDIT WHILE IMPORTING");
+});
+
+test("a newer example wins when earlier responses arrive out of order", async ({
+  page,
+  request,
+}) => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let began;
+  const started = new Promise((resolve) => {
+    began = resolve;
+  });
+  await page.route("**/api/examples/basic", async (route) => {
+    began();
+    await gate;
+    await route.continue();
+  });
+  await page.locator("#example").selectOption("basic");
+  await page.locator("#load-example").click();
+  await started;
+  const latest = await request.get("/api/examples/multi-phase", {
+    headers: authorization(),
+  });
+  const expected = (await latest.json()).name;
+  await page.locator("#example").selectOption("multi-phase");
+  await page.locator("#load-example").click();
+  await expect(page.getByLabel("Project name", { exact: true })).toHaveValue(
+    expected,
+  );
+  release();
+  await expect(page.locator("#status")).toContainText("Newer edits");
+  await expect(page.getByLabel("Project name", { exact: true })).toHaveValue(
+    expected,
+  );
+});
+
+test("editing unapplied JSON invalidates an older pending apply", async ({
+  page,
+  request,
+}) => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let began;
+  const started = new Promise((resolve) => {
+    began = resolve;
+  });
+  await page.route("**/api/inspect", async (route) => {
+    began();
+    await gate;
+    await route.continue();
+  });
+  const schedule = JSON.parse(await fixture(request));
+  const previousName = schedule.name;
+  schedule.name = "First pending apply";
+  await page.getByText("Advanced JSON editor", { exact: false }).click();
+  await page.locator("#raw-json").fill(JSON.stringify(schedule));
+  await page.locator("#apply-json").click();
+  await started;
+  schedule.name = "KEEP NEWER RAW TEXT";
+  const newer = JSON.stringify(schedule);
+  await page.locator("#raw-json").fill(newer);
+  release();
+  await expect(page.locator("#status")).toContainText("Newer edits");
+  await expect(page.locator("#raw-json")).toHaveValue(newer);
+  await expect(page.getByLabel("Project name", { exact: true })).toHaveValue(
+    previousName,
+  );
+  await expect(page.locator("#export-reviewed")).toBeDisabled();
+});
+
+test("standalone review runs its hash-allowed branding script", async ({
+  page,
+  request,
+  context,
+}) => {
+  const response = await request.post("/api/review", {
+    headers: authorization(),
+    data: await fixture(request),
+  });
+  expect(response.ok()).toBe(true);
+  const html = (await response.json()).html;
+  const standalone = await context.newPage();
+  try {
+    await standalone.route("**/standalone-review", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: html }),
+    );
+    await standalone.goto(new URL("/standalone-review", page.url()).href);
+    const previous = await standalone.locator("#jc-quote").textContent();
+    await standalone.locator("#jc-hype").click();
+    await expect(standalone.locator("#jc-quote")).not.toHaveText(previous);
+    await expect(standalone.locator("#jc-voice")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await standalone.locator("#jc-roast").click();
+    await expect(standalone.locator("#jc-quote")).toContainText("Dilt");
+    await standalone.locator("#jc-auto").click();
+    await expect(standalone.locator("#jc-auto")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  } finally {
+    await standalone.close();
+  }
+});
