@@ -50,6 +50,7 @@ The agreed direction is to install Microsoft Project on the Windows machine and 
 - [Standalone Windows native-MPP feasibility probe](probes/NativeMpp/README.md)
 - [Versioned schedule contract, units and examples](docs/SCHEDULE-CONTRACT.md)
 - [Conversation guidance, review steps and realistic fixtures](docs/CONVERSATION-GUIDE.md)
+- [Local-only MCP connector and runnable demo](docs/LOCAL-MCP.md)
 - [Continuous integration and merge checks](docs/CI.md)
 
 The reference library covers Project's automation API, WBS and task hierarchy, scheduling, labor and materials, MCP, and ChatGPT integration. Source URLs and retrieval timestamps are included in each snapshot.
@@ -64,4 +65,4 @@ The reference library covers Project's automation API, WBS and task hierarchy, s
 
 ## Current status
 
-The architecture, schedule schema/examples and platform-independent C# validator are available. Run `make check` for schema and .NET tests (Python test requirements and Docker required for local checks). A standalone native-MPP feasibility probe builds and passes its non-Windows guard; live Windows/Project and ChatGPT acceptance remain pending. The full application is not implemented.
+The architecture, schedule schema/examples, C# validator and local-only MCP connector are available. Run `make demo-mcp` for a real local MCP validation/artifact round-trip, or `make check` for schema and .NET tests (Python test requirements and Docker required for checks). A standalone native-MPP feasibility probe builds and passes its non-Windows guard; live Windows/Project and ChatGPT acceptance remain pending. The full application is not implemented.

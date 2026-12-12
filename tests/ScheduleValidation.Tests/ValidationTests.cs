@@ -128,6 +128,51 @@ public sealed class ValidationTests
     }
 
     [Fact]
+    public void IntegralZeroFractionNumberEncodingsReturnReportsInsteadOfThrowing()
+    {
+        // Raw JSON lexemes are preserved by textual replacement because JsonNode
+        // serialization would normalize 480.0 to 480 and 2.4e3 to 2400.
+        var json = Fixture().ToJsonString()
+            .Replace("\"minutesPerDay\":480", "\"minutesPerDay\":480.0")
+            .Replace("\"minutesPerWeek\":2400", "\"minutesPerWeek\":2.4e3")
+            .Replace("\"decimalPlaces\":2", "\"decimalPlaces\":2e0")
+            .Replace("[[540,1020]]", "[[540.0,1020.0]]")
+            .Replace("\"day\":1,", "\"day\":1.0,");
+        Assert.Contains("\"minutesPerDay\":480.0", json);
+        Assert.Contains("\"minutesPerWeek\":2.4e3", json);
+        Assert.Contains("\"decimalPlaces\":2e0", json);
+        Assert.Contains("[[540.0,1020.0]]", json);
+        Assert.Contains("\"day\":1.0,", json);
+        var report = ScheduleValidator.Validate(json);
+        Assert.True(report.IsValid, string.Join("; ", report.Errors));
+        Assert.NotEmpty(report.Assumptions);
+    }
+
+    [Theory]
+    [InlineData("minutesPerDay", 480.5, "schema.type", "/calendars/0/minutesPerDay")]
+    [InlineData("minutesPerDay", 2000, "schema.maximum", "/calendars/0/minutesPerDay")]
+    [InlineData("minutesPerWeek", 2400.5, "schema.type", "/calendars/0/minutesPerWeek")]
+    [InlineData("decimalPlaces", 2.5, "schema.type", "/currency/decimalPlaces")]
+    [InlineData("day", 1.5, "schema.type", "/calendars/0/week/0/day")]
+    [InlineData("intervalStart", 540.5, "schema.type", "/calendars/0/week/0/intervals/0/0")]
+    [InlineData("intervalEnd", 1020.5, "schema.type", "/calendars/0/week/0/intervals/0/1")]
+    public void FractionalAndOutOfRangeNumbersStillReturnFieldSpecificSchemaErrors(string key, double value, string code, string path)
+    {
+        var s = Fixture();
+        switch (key)
+        {
+            case "decimalPlaces": s["currency"]![key] = value; break;
+            case "day": s["calendars"]![0]!["week"]![0]!["day"] = value; break;
+            case "intervalStart": s["calendars"]![0]!["week"]![0]!["intervals"]![0]![0] = value; break;
+            case "intervalEnd": s["calendars"]![0]!["week"]![0]!["intervals"]![0]![1] = value; break;
+            default: s["calendars"]![0]![key] = value; break;
+        }
+        var report = ScheduleValidator.Validate(s.ToJsonString());
+        Assert.False(report.IsValid);
+        Assert.Contains(report.Errors, error => error.Code == code && error.Path == path);
+    }
+
+    [Fact]
     public void SignedLagSplitShiftAndAllRelationshipTypesAreSupported()
     {
         foreach (var type in new[] { "FS", "SS", "FF", "SF" })
