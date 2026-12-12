@@ -28,6 +28,15 @@ public static class LabHost
             context.Response.Headers.XContentTypeOptions = "nosniff";
             context.Response.Headers["Referrer-Policy"] = "no-referrer";
             context.Response.Headers.CacheControl = "no-store";
+            context.Response.OnStarting(() =>
+            {
+                // An unread rejected body must not leave HTTP/1 clients reusing
+                // a connection that Kestrel is closing while draining that body.
+                if (context.Response.StatusCode == StatusCodes.Status413PayloadTooLarge &&
+                    context.Request.Protocol is "HTTP/1.0" or "HTTP/1.1")
+                    context.Response.Headers.Connection = "close";
+                return Task.CompletedTask;
+            });
             if (context.Request.Path.StartsWithSegments("/api"))
             {
                 var supplied = context.Request.Headers.Authorization.ToString();
@@ -57,6 +66,11 @@ public static class LabHost
             if (name is not ("basic" or "labor-materials" or "multi-phase")) return Results.NotFound();
             using var reader = new StreamReader(typeof(LabHost).Assembly.GetManifestResourceStream(name + ".json")!);
             return Results.Text(await reader.ReadToEndAsync(), "application/json");
+        });
+        app.MapPost("/api/validate", async (HttpRequest request) =>
+        {
+            var json = await ReadInput(request);
+            return json == null ? Results.StatusCode(413) : Results.Json(ScheduleValidator.Validate(json));
         });
         app.MapPost("/api/review", async (HttpRequest request) =>
         {

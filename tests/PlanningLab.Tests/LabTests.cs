@@ -41,6 +41,37 @@ public sealed class LabTests : IAsyncLifetime
         client.PostAsync(url, new StringContent(json, Encoding.UTF8, "application/json"));
 
     [Fact]
+    public async Task OversizeResponseClosesConnectionBeforeTheNextRequest()
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            using var response = await Post("/api/review", new string('x', ScheduleValidator.MaximumBytes + 1));
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+            Assert.True(response.Headers.ConnectionClose);
+            Assert.Empty((await client.GetFromJsonAsync<SimulationJob[]>("/api/simulations"))!);
+        }
+    }
+
+    [Fact]
+    public async Task OriginalTextValidationPreservesDuplicateAndSemanticErrors()
+    {
+        var json = JsonNode.Parse(Fixture())!.ToJsonString();
+        using var duplicate = await Post("/api/validate",
+            json.Replace("\"hourlyRate\":\"50.00\"", "\"hourlyRate\":\"50.00\",\"hourlyRate\":\"0.00\""));
+        Assert.Equal(HttpStatusCode.OK, duplicate.StatusCode);
+        var report = (await duplicate.Content.ReadFromJsonAsync<ValidationReport>())!;
+        Assert.False(report.IsValid);
+        Assert.Contains(report.Errors, e => e.Code == "duplicate_property" && e.Path == "/resources/0/hourlyRate");
+        using var semantic = await Post("/api/validate", json.Replace("\"parentId\":\"installation\"", "\"parentId\":\"missing\""));
+        var semanticReport = (await semantic.Content.ReadFromJsonAsync<ValidationReport>())!;
+        Assert.Contains(semanticReport.Errors, e => e.Code == "missing_reference");
+        using var malformed = await Post("/api/validate", "{");
+        Assert.Contains((await malformed.Content.ReadFromJsonAsync<ValidationReport>())!.Errors, e => e.Code == "invalid_json");
+        client.DefaultRequestHeaders.Authorization = null;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/validate", json)).StatusCode);
+    }
+
+    [Fact]
     public async Task UiAssetsLoadWithoutExposingSchedulesOrTokens()
     {
         client.DefaultRequestHeaders.Authorization = null;
@@ -221,7 +252,9 @@ public sealed class LabTests : IAsyncLifetime
             Content = new StreamContent(new MemoryStream(new byte[ScheduleValidator.MaximumBytes + 1]))
         };
         chunked.Headers.TransferEncodingChunked = true;
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await client.SendAsync(chunked)).StatusCode);
+        using var rejected = await client.SendAsync(chunked);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, rejected.StatusCode);
+        Assert.True(rejected.Headers.ConnectionClose);
         var utf8 = await client.PostAsync("/api/review", new ByteArrayContent([0xff, 0xfe, 0xfd]));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, utf8.StatusCode);
         Assert.DoesNotContain("<!doctype", await utf8.Content.ReadAsStringAsync());

@@ -60,7 +60,8 @@ Credentials are never committed and are not included in exported schedules.
    Use the advanced editor for calendars, exceptions, assumptions or bulk edits.
 3. Apply advanced JSON text before other actions. While it is unapplied, forms
    are disabled so they cannot overwrite it. Malformed imports keep the previous
-   draft intact.
+   draft intact. Original import/apply text is checked before parsing so duplicate
+   properties cannot disappear silently. Delayed loads cannot overwrite newer edits.
 4. Click **Validate + refresh review**. Errors show their contract/semantic field
    paths. Successful review enables validated exports and simulated jobs. There
    is no silent coercion to a different schedule contract.
@@ -114,7 +115,7 @@ Responses are non-cacheable, and input text is rendered with DOM text APIs.
 There is no arbitrary file/fixture route: examples are allowlisted. No request
 bodies, query strings or bearer codes are logged by the application.
 
-API routes: `GET /api/examples/{name}`, `POST /api/review`, and
+API routes: `GET /api/examples/{name}`, `POST /api/validate`, `POST /api/review`, and
 `GET/POST/DELETE /api/simulations`, with `GET /api/simulations/{id}` and
 `POST /api/simulations/{id}/cancel`. Simulation submission requires a
 `scenario=success|failure|timeout` query parameter and valid schedule JSON.
@@ -143,6 +144,10 @@ It checks editing, round-trip export/import, malformed imports, stale review
 protection, injected HTML safety, diagram rendering, fake-job lifecycle and a
 390-pixel mobile viewport. Browser checks are a separately run integration
 check, not silently claimed as part of `make check`.
+
+Run `tests/PlanningLab.Browser/regressions.js` on a fresh connected tab using
+the same disposable-session procedure for nine additional checks: duplicate-field
+rejection, preserved drafts, delayed/overlapping replacements and editable semantic errors.
 
 ### Observed local verification — 2026-12-12
 

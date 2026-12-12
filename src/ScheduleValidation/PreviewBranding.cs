@@ -6,7 +6,7 @@ namespace ScheduleValidation;
 internal static class PreviewBranding
 {
     // Fixed application code only. Schedule input is never interpolated into JavaScript.
-    internal const string Script = """
+    private const string RawScript = """
         (() => {
           const hypeLines = [
             "JC is the man. The dependencies have spoken.",
@@ -130,6 +130,9 @@ internal static class PreviewBranding
           schedule();
         })();
         """;
+
+    // HTML parsing normalizes CRLF before checking script hashes.
+    internal static string Script { get; } = RawScript.ReplaceLineEndings("\n");
 
     internal static string ScriptHash =>
         Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(Script)));

@@ -71,6 +71,7 @@ async (page) => {
   await raw.fill(JSON.stringify(schedule));
   check(await rate.isDisabled(), "Unapplied JSON locks form edits to prevent overwriting text");
   await page.locator("#apply-json").click();
+  await page.waitForFunction(() => document.getElementById("status").textContent.includes("JSON applied"));
   await page.locator("#review").click();
   await page.waitForFunction(() => document.getElementById("revision-status").textContent.includes("failed"));
   check((await page.locator("#errors").innerText()).includes("missing_reference"), "Invalid dependency reports field-specific semantic errors");
@@ -78,7 +79,9 @@ async (page) => {
 
   schedule.dependencies[0].to = "complete";
   schedule.tasks[1].name = '<img src=x onerror="window.labInjection=true">';
-  await raw.fill(JSON.stringify(schedule)); await page.locator("#apply-json").click(); await review();
+  await raw.fill(JSON.stringify(schedule)); await page.locator("#apply-json").click();
+  await page.waitForFunction(() => document.getElementById("status").textContent.includes("JSON applied"));
+  await review();
   check(await page.locator("#diagram img").count() === 0, "Imported names stay SVG text rather than executable HTML");
   check(await page.evaluate(() => window.labInjection !== true), "No imported script or event handler executes");
   const screenshotName = await page.getByLabel("Tasks row 2: Name", {exact:true}).inputValue();

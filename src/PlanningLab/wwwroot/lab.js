@@ -4,6 +4,7 @@
   const limit = 1048576;
   let token = "", draft = null, revision = 0, accepted = -1, report = null, rawDirty = false;
   let refreshTimer, refreshBusy = false, refreshAgain = false;
+  let replacement = 0;
   const el = (tag, text, attributes = {}) => {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
@@ -57,12 +58,30 @@
       throw new Error("Import requires a currency object. Your previous draft was kept.");
     draft = value; changed(); renderEditor();
   }
+  function beginReplacement() {
+    const request = ++replacement, version = revision;
+    return () => {
+      if (request !== replacement || version !== revision)
+        throw new Error("Ignored stale draft replacement; newer edits or another load were kept.");
+    };
+  }
+  async function parseDraftText(text) {
+    // JSON.parse discards duplicate keys. Check the original bytes first, but
+    // leave repairable schema/semantic errors available in the draft editor.
+    say("Checking original JSON…");
+    const validation = await api("validate", {method:"POST",json:text});
+    const structural = validation.errors.filter(e => ["duplicate_property","invalid_json","input_limit"].includes(e.code));
+    if (structural.length) throw new Error(structural.map(e => `${e.path || "/"}: ${e.message} [${e.code}]`).join("; "));
+    return JSON.parse(text);
+  }
   function inputFor(label, value, update, choices, type = "text") {
     const input = choices ? el("select", undefined, {"aria-label": label}) : el("input", undefined, {"aria-label": label, type});
     if (choices) for (const choice of [...new Set([...choices, value].filter(v => v !== undefined))])
       input.append(el("option", choice, {value: choice ?? ""}));
     if (type === "checkbox") input.checked = !!value;
     else input.value = value ?? "";
+    // Protect in-progress typing, before blur commits the field to the draft.
+    if (!choices && type !== "checkbox") input.addEventListener("input", invalidate);
     input.addEventListener("change", () => { update(type === "checkbox" ? input.checked : input.value); changed(); });
     return input;
   }
@@ -282,19 +301,27 @@
     importDraft(example);await review();await refreshJobs();
   }));
   $("load-example").addEventListener("click",guarded(async()=>{
-    const example=await api("examples/"+$("example").value);importDraft(example);await review();
+    const current=beginReplacement(), example=await api("examples/"+$("example").value);
+    current();importDraft(example);await review();
   }));
   $("import").addEventListener("change",guarded(async event=>{
     const file=event.target.files[0];if(!file)return;
-    try{if(file.size>limit)throw new Error("Import exceeds 1 MiB.");importDraft(JSON.parse(await file.text()));say("Imported draft. Validate before accepting it.");}
-    finally{event.target.value="";}
+    const current=beginReplacement();
+    try{
+      if(file.size>limit)throw new Error("Import exceeds 1 MiB.");
+      const value=await parseDraftText(await file.text());
+      current();importDraft(value);say("Imported draft. Validate before accepting it.");
+    } finally{if(event.target.files[0]===file)event.target.value="";}
   }));
   $("raw-json").addEventListener("input",()=>{
-    if(!rawDirty){rawDirty=true;invalidate();}
+    rawDirty=true;invalidate();
     for(const control of document.querySelectorAll("#project-fields input, #tables input, #tables select, #tables button"))control.disabled=true;
     say("Advanced JSON has unapplied changes. Apply it before using the forms or proceeding.");
   });
-  $("apply-json").addEventListener("click",guarded(()=>{importDraft(JSON.parse($("raw-json").value));say("JSON applied. Validate the new revision.");}));
+  $("apply-json").addEventListener("click",guarded(async()=>{
+    const current=beginReplacement(), value=await parseDraftText($("raw-json").value);
+    current();importDraft(value);say("JSON applied. Validate the new revision.");
+  }));
   $("export-draft").addEventListener("click",guarded(()=>{ensureApplied();exportFile("schedule-draft.json",JSON.stringify(draft,null,2),"application/json");}));
   $("export-reviewed").addEventListener("click",guarded(()=>{ensureAccepted();exportFile("schedule-validated.json",JSON.stringify(draft,null,2),"application/json");}));
   $("export-html").addEventListener("click",guarded(()=>{ensureAccepted();exportFile("schedule-review.html",report.html,"text/html");}));
